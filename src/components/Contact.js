@@ -5,7 +5,8 @@ const BELLS = [
   { label: "E-posta", text: "mehmeteren850@gmail.com", href: "mailto:mehmeteren850@gmail.com" },
   { label: "Telefon", text: "+90 507 027 6300", href: "tel:+905070276300" },
   { label: "LinkedIn", text: "mehmet-eren-özden", href: "https://www.linkedin.com/in/mehmet-eren-%C3%B6zden" },
-  { label: "GitHub", text: "erenzdn", href: "https://github.com/erenzdn" }
+  { label: "GitHub", text: "erenzdn", href: "https://github.com/erenzdn" },
+  { label: "Web sitesi", text: "mehmeterenozden.com", href: "https://mehmeterenozden.com" }
 ];
 
 function Contact() {

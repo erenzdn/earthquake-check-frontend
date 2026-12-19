@@ -20,7 +20,7 @@ function Footer() {
       <div className="wrap site-footer-inner">
         <div className="site-footer-about">
           <p className="site-footer-name" translate="no">EarthquakeCheck</p>
-          <p>Binanızın deprem karşısındaki durumuna dair ilk fikri veren bağımsız ve ücretsiz bir proje. Resmi risk tespit raporu değildir.</p>
+          <p>Binanızın deprem karşısındaki durumuna dair ilk fikri veren ücretsiz bir proje. TÜBİTAK 2209-A programı kapsamında geliştirildi. Resmi risk tespit raporu değildir.</p>
         </div>
         <div>
           <h2>Sayfalar</h2>

@@ -403,6 +403,7 @@ function AddressForm({ initialYearBuilt = "", initialFloorCount = "" }) {
               <p className="field-error" role="alert">{fieldErrors.latitude || fieldErrors.longitude}</p>
             )}
 
+            <p className="field-hint">Değerlendirince adres, konum, bina bilgileri ve not veritabanımıza kaydedilir.</p>
             <div className="actions">
               <button className="button" type="submit" disabled={isLoading}>Binamı değerlendir</button>
               <button

@@ -8,7 +8,7 @@ function About() {
       <section className="page-head page-head-street">
         <div className="wrap">
           <h1>Bu siteyi kim yapıyor?</h1>
-          <p>EarthquakeCheck, tek kişinin geliştirdiği ücretsiz ve bağımsız bir proje.</p>
+          <p>EarthquakeCheck, TÜBİTAK 2209-A programı kapsamında geliştirilen ücretsiz bir proje.</p>
         </div>
         <div className="page-street" aria-hidden="true">
           <Building year={1990} floors={5} raise={100} viewHeight={320} />
@@ -22,7 +22,8 @@ function About() {
         <div>
           <p>Deprem riskini anlatan belgeler çoğunlukla uzman diliyle yazılıyor. Burada üç soruluk bir formla, oturduğunuz bina hakkında anlaşılır bir ilk fikir vermeye çalışıyorum.</p>
           <p>Bir hesabın size harf notu vermesi, ona körü körüne güvenmeniz için yeterli değil. Bu yüzden <Link to="/nasil-calisir">puan tablosunun tamamı</Link> açık: hangi bilginin kaç puan düşürdüğünü ve hesabın neleri göremediğini orada okuyabilirsiniz.</p>
-          <p>Adresinizi ve konumunuzu kaydetmiyorum. Bir konum için veri yoksa ya da adres bulunamazsa, tahmini bir not yerine bunu söylüyorum.</p>
+          <p>Değerlendirdiğiniz binanın adresi, konumu ve notu veritabanında saklanır. Kaydınızın silinmesini isterseniz <Link to="/iletisim">yazmanız</Link> yeterli.</p>
+          <p>Bir konum için veri yoksa ya da adres bulunamazsa, tahmini bir not yerine bunu söylüyorum.</p>
           <p>Bir yanlış görürseniz <Link to="/iletisim">bana yazın</Link>. Diğer işlerim <a href="https://mehmeterenozden.com" target="_blank" rel="noopener noreferrer">mehmeterenozden.com</a> adresinde.</p>
           <p className="letter-sign">Mehmet Eren Özden</p>
         </div>

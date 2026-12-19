@@ -16,7 +16,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Girdiğim adres kaydediliyor mu?",
-    a: "Hayır. Yazdığınız adres, koordinatını bulmak için OpenStreetMap’in arama servisine gönderilir; adres ve konum veritabanımıza kaydedilmez. Yapım yılı, kat sayısı ve çıkan not, adres olmadan saklanır."
+    a: "Evet. Adres, konum, yapım yılı, kat sayısı ve çıkan not veritabanımızda saklanır. Yazdığınız adres, koordinatını bulmak için OpenStreetMap’in arama servisine de gönderilir. Kaydınızın silinmesini isterseniz İletişim sayfasından yazın; adresi ya da rapor numarasını belirtmeniz yeterli."
   },
   {
     q: "Notum düşük çıkarsa ilk adım ne?",
