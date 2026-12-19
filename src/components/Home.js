@@ -7,27 +7,27 @@ import QuakeMap from "./QuakeMap";
 
 const FAQ_ITEMS = [
   {
-    q: "Bu ön değerlendirmeye ne kadar güvenebilirim?",
-    a: "Not; binanızın konumu, yapım yılı ve kat sayısı üzerinden hesaplanır. Binanın içindeki betonu, demiri ya da sonradan yapılan tadilatı göremez. Size bir fikir verir, resmi raporun yerini tutmaz."
+    q: "Bu not resmi rapor yerine geçer mi?",
+    a: "Hayır. Not yalnızca yapım yılına, kat sayısına ve konuma bakar. Binanın betonunu, demirini, zeminini ya da sonradan yapılan tadilatı göremez. Yasal geçerliliği olan sonuç için Çevre, Şehircilik ve İklim Değişikliği Bakanlığı’nın lisanslandırdığı bir kuruluşa başvurun."
   },
   {
-    q: "Hangi bilgilere ihtiyacım var?",
-    a: "Adres ya da haritadaki konum, yapım yılı ve toplam kat sayısı yeterli. Resmi belge gerekmiyor."
+    q: "Binamın yapım yılını bilmiyorum, ne yapayım?",
+    a: "Ruhsat ve iskan belgesinde yazar; bunları belediyenin imar arşivinden isteyebilirsiniz. Bulana kadar yaklaşık bir yıl girin, ama 1975, 1998, 2007 ve 2019’un hangi tarafında kaldığı notu değiştirir."
   },
   {
     q: "Girdiğim adres kaydediliyor mu?",
-    a: "Hayır. Konum ve bina bilgileri yalnızca hesaplama sırasında kullanılır, veritabanımızda saklanmaz ve üçüncü taraflarla paylaşılmaz."
+    a: "Hayır. Yazdığınız adres, koordinatını bulmak için OpenStreetMap’in arama servisine gönderilir; adres ve konum veritabanımıza kaydedilmez. Yapım yılı, kat sayısı ve çıkan not, adres olmadan saklanır."
   },
   {
-    q: "Notum düşük çıkarsa ne yapmalıyım?",
-    a: "Paniğe kapılmayın; düşük not binanızın yıkılacağı anlamına gelmez. Çevre, Şehircilik ve İklim Değişikliği Bakanlığı’nın lisanslandırdığı bir kuruluşa ya da belediyenize başvurup resmi risk tespiti isteyin."
+    q: "Notum düşük çıkarsa ilk adım ne?",
+    a: "Düşük not binanızın yıkılacağı anlamına gelmez. Apartman yönetimiyle konuşun ve resmi risk tespiti için başvurun. Bu sırada ağır eşyaları duvara sabitleyin, toplanma alanınızı öğrenin ve deprem çantanızı hazırlayın."
   }
 ];
 
 function Home() {
   const [year, setYear] = useState(1987);
   const [floors, setFloors] = useState(6);
-  // Forma yalnızca ziyaretçinin kendisinin seçtiği değerler taşınır.
+  // Forma ziyaretçinin seçtiği ya da düğmeye basarak onayladığı değerler taşınır.
   const [chosen, setChosen] = useState({ year: "", floors: "" });
 
   return (
@@ -43,8 +43,8 @@ function Home() {
           setFloors(value);
           setChosen((current) => ({ ...current, floors: String(value) }));
         }}
+        onStart={() => setChosen({ year: String(year), floors: String(floors) })}
       />
-      <QuakeMap />
 
       <section className="assess" id="risk-form" aria-labelledby="assess-title">
         <div className="wrap">
@@ -54,6 +54,7 @@ function Home() {
       </section>
 
       <EraStreet />
+      <QuakeMap />
 
       <section className="questions" aria-labelledby="questions-title">
         <div className="wrap questions-inner">

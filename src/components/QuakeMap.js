@@ -169,7 +169,7 @@ function QuakeMap() {
     <section className="quakes" aria-labelledby="quakes-title">
       <div className="wrap">
         <div className="quakes-head">
-          <h2 id="quakes-title">Türkiye’de yer her gün oynuyor.</h2>
+          <h2 id="quakes-title">Türkiye’de son depremler</h2>
           {status === "ready" && quakes.length > 0 && (
             <p>
               Kandilli Rasathanesi’nin Türkiye ve çevresinden son {quakes.length} kaydı. En eskisi {timeFormat.format(oldest).toLocaleLowerCase("tr-TR")}. Daire ne kadar büyükse deprem o kadar büyük.

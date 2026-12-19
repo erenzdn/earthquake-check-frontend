@@ -49,6 +49,10 @@
     break-after: avoid;
   }
 
+  .report-sum {
+    margin-bottom: 3mm;
+  }
+
   .report-summary {
     display: grid;
     grid-template-columns: 38mm minmax(0, 1fr) 40mm;

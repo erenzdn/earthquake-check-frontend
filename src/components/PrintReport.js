@@ -3,6 +3,7 @@ import Building from "./Building";
 import GradePlate from "./GradePlate";
 import { getEra } from "../data/eras";
 import { GRADES, GRADE_LETTERS } from "../data/grades";
+import { explainScore, formatPoints } from "../data/scoring";
 import "./PrintReport.css";
 
 // Yalnızca rapor ekrandayken geçerli; diğer sayfalar normal yazdırılır.
@@ -59,10 +60,11 @@ function ReportHeader({ id, date }) {
 // Yalnızca yazdırmada görünen iki sayfalık rapor.
 function PrintReport({ evaluationResult }) {
   const [date] = useState(() => new Date());
-  const { id, safetyGrade, safetyGradePercentage, evaluationNotes, nearestAssemblyArea, input } = evaluationResult;
+  const { id, safetyGrade, safetyGradePercentage, evaluationNotes, input } = evaluationResult;
   const { yearBuilt, floorCount, address, coordinates } = input;
   const grade = GRADES[safetyGrade];
   const era = getEra(yearBuilt);
+  const reason = explainScore(evaluationResult);
 
   // PDF olarak kaydederken tarayıcı dosya adını sayfa başlığından alır.
   useEffect(() => {
@@ -141,16 +143,27 @@ function PrintReport({ evaluationResult }) {
           </div>
         </dl>
 
-        <h2>Bu bilgiler ne anlatıyor?</h2>
+        <h2>Bu not neden çıktı?</h2>
+        {reason && (
+          <p className="report-sum">
+            100 puandan başlanır: yapım yılı {formatPoints(reason.yearPoints)}, kat sayısı {formatPoints(reason.floorPoints)}, konum {formatPoints(reason.locationPoints)}. Sonuç {reason.score}.
+          </p>
+        )}
         <dl className="report-facts">
           <div>
             <dt>Yapım yılı</dt>
-            <dd><strong>{era.years} dönemi.</strong> {era.text} Bina yaşlandıkça puan düşer.</dd>
+            <dd><strong>{era.years} dönemi.</strong> {era.text}</dd>
           </div>
           <div>
             <dt>Kat sayısı</dt>
             <dd>Yüksek binalar daha yavaş ve daha geniş salınır. Kat sayısı arttıkça puan düşer.</dd>
           </div>
+          {reason && (
+            <div>
+              <dt>Konum</dt>
+              <dd>{reason.hazard} 50 yılda aşılma olasılığı %10 olan değerdir.</dd>
+            </div>
+          )}
           <div>
             <dt>Zemin</dt>
             <dd>Bu raporda zemin ölçümü yoktur. Zemin sınıfı ancak parselde yapılacak etütle belirlenir.</dd>
@@ -177,14 +190,8 @@ function PrintReport({ evaluationResult }) {
         </ul>
 
         <h2>Toplanma alanınız</h2>
-        {nearestAssemblyArea ? (
-          <p className="report-assembly">{nearestAssemblyArea}</p>
-        ) : (
-          <>
-            <p>e-Devlet’te “Acil Toplanma Alanı Sorgulama” hizmetinden öğrenip buraya yazın:</p>
-            <p className="report-blank" />
-          </>
-        )}
+        <p>e-Devlet’te “Acil Toplanma Alanı Sorgulama” hizmetinden öğrenip buraya yazın:</p>
+        <p className="report-blank" />
 
         <div className="report-limits">
           <h2>Bu rapor neyi göstermez?</h2>

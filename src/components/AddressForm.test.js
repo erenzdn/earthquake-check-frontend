@@ -60,15 +60,20 @@ describe("AddressForm validation and API errors", () => {
       safetyGrade: "D",
       safetyGradePercentage: 46,
       evaluationNotes: "Bir mühendise danışın.",
-      nearestAssemblyArea: "Yoğurtçu Parkı"
+      yearPoints: -40,
+      floorPoints: -8,
+      locationPoints: -6,
+      peakGroundAcceleration: 0.43
     });
 
     const { container } = render(<AddressForm initialYearBuilt="1987" initialFloorCount="6" />);
     goToBuildingStep();
     fireEvent.click(screen.getByRole("button", { name: "Binamı değerlendir" }));
 
-    expect(await screen.findByRole("heading", { name: "Orta Güvenlik" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ortanın üstünde risk" })).toBeInTheDocument();
     expect(screen.getByText("Güvenlik puanı 100 üzerinden 46")).toBeInTheDocument();
+    expect(within(container).getByText("−40")).toBeInTheDocument();
+    expect(within(container).getByText("Beklenen yer ivmesi 0,43 g, yüksek.")).toBeInTheDocument();
     expect(within(container).getByText("Bir mühendise danışın.")).toBeInTheDocument();
     expect(fetchEvaluation).toHaveBeenCalledWith(expect.objectContaining({ yearBuilt: 1987, floorCount: 6 }));
   });
@@ -80,12 +85,12 @@ describe("AddressForm validation and API errors", () => {
     goToBuildingStep();
     fireEvent.click(screen.getByRole("button", { name: "Binamı değerlendir" }));
 
-    expect(await within(container).findByRole("heading", { name: "Çok Düşük Güvenlik" })).toBeInTheDocument();
+    expect(await within(container).findByRole("heading", { name: "Çok yüksek risk" })).toBeInTheDocument();
 
     // Üstteki çizimde yıl değişse de rapor, notun hesaplandığı yılı gösterir.
     rerender(<AddressForm initialYearBuilt="2022" initialFloorCount="12" />);
     const report = within(screen.getByRole("article"));
-    expect(report.getByText("Çok Düşük Güvenlik")).toBeInTheDocument();
+    expect(report.getByText("Çok yüksek risk")).toBeInTheDocument();
     expect(report.getByText("0")).toBeInTheDocument();
     expect(report.getByText("1987")).toBeInTheDocument();
     expect(report.getByText("Moda Caddesi 12, Kadıköy")).toBeInTheDocument();
@@ -101,6 +106,17 @@ describe("AddressForm validation and API errors", () => {
 
     expect(await screen.findByText(/Sunucuda geçici bir sorun var/)).toBeInTheDocument();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  });
+
+  test("adres bulunamazsa hata haritayla birlikte konum adımında gösterilir", async () => {
+    fetchEvaluation.mockRejectedValue({ status: 422, details: "Bu adresi haritada bulamadık." });
+
+    render(<AddressForm initialYearBuilt="1987" initialFloorCount="6" />);
+    goToBuildingStep();
+    fireEvent.click(screen.getByRole("button", { name: "Binamı değerlendir" }));
+
+    expect(await screen.findByText("Bu adresi haritada bulamadık.")).toBeInTheDocument();
+    expect(screen.getByTestId("mock-map")).toBeInTheDocument();
   });
 
   test("konum girilmeden ikinci adıma geçilmez", () => {

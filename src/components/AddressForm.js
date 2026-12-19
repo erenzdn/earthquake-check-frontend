@@ -4,6 +4,7 @@ import Building from "./Building";
 import GradePlate from "./GradePlate";
 import Map from "./Map";
 import PrintReport from "./PrintReport";
+import ScoreLedger from "./ScoreLedger";
 import Seismograph from "./Seismograph";
 import { fetchEvaluation } from "../Api";
 import { GRADES, GRADE_LETTERS } from "../data/grades";
@@ -12,8 +13,8 @@ import { getGeneralErrorMessage, toUserFriendlyFieldErrors } from "../utils/erro
 
 const STEPS = ["Konum", "Bina", "Sonuç"];
 const ANALYSIS_LINES = [
-  "Konum okunuyor",
-  "Yapım yılı ve kat sayısı işleniyor",
+  "Konum bulunuyor",
+  "Deprem tehlikesi okunuyor",
   "Not hesaplanıyor"
 ];
 
@@ -235,6 +236,14 @@ function AddressForm({ initialYearBuilt = "", initialFloorCount = "" }) {
         setFormStep(3);
       }
     } catch (err) {
+      if (err?.status === 422) {
+        // Adres bulunamadı ya da konum veri dışında: haritadan seçtir.
+        setFieldErrors({ location: typeof err.details === "string" ? err.details : "Binanızı haritadan işaretleyin." });
+        setAddressMode("map");
+        setFormStep(1);
+        setIsAnalyzing(false);
+        return;
+      }
       setFieldErrors(toUserFriendlyFieldErrors(err?.details || {}));
       setGeneralError(getGeneralErrorMessage(err));
       setIsAnalyzing(false); // Go back to form if error occurs
@@ -449,26 +458,7 @@ function AddressForm({ initialYearBuilt = "", initialFloorCount = "" }) {
 
             <p className="result-advice">{evaluationResult.evaluationNotes || grade.recommendation}</p>
 
-            <dl className="facts">
-              <div>
-                <dt>Konum</dt>
-                <dd>{evaluationResult.input.locationText}</dd>
-              </div>
-              <div>
-                <dt>Yapım yılı</dt>
-                <dd>{evaluationResult.input.yearBuilt}</dd>
-              </div>
-              <div>
-                <dt>Kat sayısı</dt>
-                <dd>{evaluationResult.input.floorCount}</dd>
-              </div>
-              {evaluationResult.nearestAssemblyArea && (
-                <div>
-                  <dt>En yakın toplanma alanı</dt>
-                  <dd>{evaluationResult.nearestAssemblyArea}</dd>
-                </div>
-              )}
-            </dl>
+            <ScoreLedger result={evaluationResult} />
 
             <p className="field-hint">Bu bir ön değerlendirmedir, resmi risk tespit raporunun yerini tutmaz.</p>
 

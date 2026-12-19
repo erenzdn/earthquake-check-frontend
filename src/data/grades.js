@@ -1,46 +1,43 @@
 // ink: levha renginin üstünde okunabilir harf rengi.
+// Öneriler backend'deki EvaluationServiceImpl.buildRiskMessage ile aynı tutulur.
 export const GRADES = {
   A: {
     color: "#1C7348",
     ink: "#FFFFFF",
-    text: "Çok Yüksek Güvenlik",
+    text: "Çok düşük risk",
     recommendation:
-      "Binanız çok yüksek güvenlik seviyesine sahip. Rutin kontroller dışında özel bir işleme gerek yoktur."
+      "Yapım yılı, kat sayısı ve konum birlikte çok düşük riske işaret ediyor. Taşıyıcı sisteme dokunulmadığından emin olun."
   },
   B: {
     color: "#4C7F2E",
     ink: "#FFFFFF",
-    text: "Yüksek Güvenlik",
+    text: "Düşük risk",
     recommendation:
-      "Binanız yüksek güvenlik seviyesine sahip. Düzenli bakımlarla bu seviyeyi koruyabilirsiniz."
+      "Yapım yılı, kat sayısı ve konum birlikte düşük riske işaret ediyor. Çatlak ya da tadilat gibi değişiklikleri izleyin."
   },
   C: {
     color: "#F4C63D",
     ink: "#14264F",
-    text: "İyi Güvenlik",
-    recommendation:
-      "Binanız iyi güvenlik seviyesinde. Bazı küçük iyileştirmeler yapılması tavsiye edilir."
+    text: "Orta risk",
+    recommendation: "Orta düzeyde risk görünüyor. Bir inşaat mühendisinin binayı yerinde görmesi iyi olur."
   },
   D: {
     color: "#EE9A3A",
     ink: "#14264F",
-    text: "Orta Güvenlik",
-    recommendation:
-      "Binanız orta güvenlik seviyesinde. Bir mühendis tarafından değerlendirilmesi önerilir."
+    text: "Ortanın üstünde risk",
+    recommendation: "Risk ortanın üstünde. Bir inşaat mühendisinden yerinde inceleme isteyin."
   },
   E: {
     color: "#C93A22",
     ink: "#FFFFFF",
-    text: "Düşük Güvenlik",
-    recommendation:
-      "Binanız düşük güvenlik seviyesinde. En kısa sürede bir yapı mühendisi ile iletişime geçmeniz tavsiye edilir."
+    text: "Yüksek risk",
+    recommendation: "Yüksek risk görünüyor. Lisanslı bir kuruluştan resmi risk tespiti isteyin."
   },
   F: {
     color: "#7E1717",
     ink: "#FFFFFF",
-    text: "Çok Düşük Güvenlik",
-    recommendation:
-      "Binanız çok düşük güvenlik seviyesinde. Acil olarak bir yapı mühendisi ile görüşmelisiniz."
+    text: "Çok yüksek risk",
+    recommendation: "Çok yüksek risk görünüyor. Resmi risk tespiti için bekletmeden başvurun."
   }
 };
 

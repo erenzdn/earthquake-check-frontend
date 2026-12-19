@@ -82,13 +82,15 @@ Temel kullanıcı akışı:
 ### 3.1 Dosya/Bileşen Organizasyonu
 
 - `src/App.js`: Router ve sayfa iskeleti
-- `src/components/Home.js`: Ana sayfa (`Hero`, `QuakeMap`, `AddressForm`, `EraStreet`, `Faq`)
+- `src/components/Home.js`: Ana sayfa (`Hero`, `AddressForm`, `EraStreet`, `QuakeMap`, `Faq`)
 - `src/components/Building.js`: Yıl ve kat sayısına göre çizilen apartman (SVG)
 - `src/components/QuakeMap.js`: Kandilli kayıtları ve Türkiye haritası
 - `src/components/AddressForm.js`: Çok adımlı form ve sonuç ekranı
+- `src/components/ScoreLedger.js`: Notun nereden çıktığını gösteren puan dökümü
+- `src/components/HazardMap.js`, `AddressFigure.js`, `SoilFigure.js`: “Nasıl çalışır” çizimleri
 - `src/components/PrintReport.js`: Yazdırılan rapor
 - `src/components/Map.js`: Konum seçme haritası
-- `src/data/`: Yönetmelik dönemleri, harf notları, Türkiye sınırı
+- `src/data/`: Yönetmelik dönemleri, harf notları, puan tablosu, deprem tehlikesi haritası, Türkiye sınırı
 - `src/Api.js`: Backend API çağrıları
 
 ### 3.2 Durum Yönetimi Yaklaşımı
@@ -158,35 +160,29 @@ Bu düzen, hem ürün kullanımını hem de güven/şeffaflık ihtiyacını deng
 
 - Proje adı: `EarthquakeCheck`
 - `public/logo.svg` ve klasik favicon/logo seti
-- Kurucu görseli: `public/mehmet-eren-ozden.jpg`
 - Tutarlı tipografi ve ikon kullanımı
 
 ## 5) Sayfa Bazlı Tasarım ve Fonksiyonellik Analizi
 
 ### 5.1 Ana Sayfa (`/`)
 
-- Hero alanı (başlık, açıklama, CTA)
-- Son depremler haritası
-- Ana form bileşeni (`AddressForm`)
-- Kullanıcıyı hızlı aksiyona yönlendiren bir “Hemen Başla” yapısı
+Sıra: giriş, değerlendirme formu, yönetmelik dönemleri, son depremler, sık sorulanlar. Girişte görünen yıl ve kat, “Binamı değerlendir”e basılınca forma taşınır.
 
 ### 5.2 Nasıl Çalışır (`/nasil-calisir`)
 
-- Adım adım süreç anlatımı
-- Teknik süreçlerin kullanıcı dostu açıklaması
-- Uyarı/not kartları ile beklenti yönetimi
+Dört adım, puan tablosunun tamamı ve notun göremedikleri. Tablo `src/data/scoring.js` dosyasındadır ve backend’deki `ScoringModel` ile aynı kalmalıdır. Harita, backend’in `paramPga.xlsx` tablosundan üretilmiştir.
 
 ### 5.3 Hakkımızda (`/hakkimizda`)
 
-- Misyon/vizyon kartları
-- Kurucu profili ve görsel sunumu
-- Veri kaynakları ve analiz yöntemleri içeriksel anlatımı
+Geliştiricinin birinci ağızdan kısa yazısı.
 
 ### 5.4 İletişim (`/iletisim`)
 
-- İletişim bilgileri ve sosyal link ikonları
-- Form gönderimi (şu an simüle edilmiş başarı akışı)
-- Konum için gömülü Google Maps iframe
+Apartman girişi: form posta kutusunda, iletişim bilgileri zil panelinde.
+
+### 5.5 İçerik kuralı
+
+Sitedeki her teknik cümlenin kodda karşılığı olmalı. Hesaba girmeyen bir veri (zemin sınıfı, fay uzaklığı gibi) hesaplanıyormuş gibi anlatılmaz.
 
 ## 6) API ve Domain Modeli
 
@@ -212,8 +208,10 @@ UI tarafında kullanılan önemli alanlar:
 
 - `riskClass` ya da `safetyGrade` (A-F)
 - `safetyGradePercentage`
-- `evaluationNotes`
-- `nearestAssemblyArea`
+- `yearPoints`, `floorPoints`, `locationPoints` (100 ile toplamları puana eşittir)
+- `peakGroundAcceleration` (g)
+
+Adres bulunamazsa ya da konum veri dışındaysa 422 döner; form haritadan seçim ister.
 
 ## 7) Tasarım Kararlarının Güçlü Yanları
 

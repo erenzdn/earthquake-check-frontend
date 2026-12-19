@@ -1,48 +1,13 @@
 import React, { useRef } from "react";
 import { Link } from "react-router-dom";
+import AddressFigure from "./AddressFigure";
 import Building from "./Building";
-import Faq from "./Faq";
 import GradePlate from "./GradePlate";
+import HazardMap from "./HazardMap";
+import SoilFigure from "./SoilFigure";
 import { GRADES, GRADE_LETTERS } from "../data/grades";
+import { FLOOR_POINTS, YEAR_POINTS } from "../data/scoring";
 import { useFirstView, useStreet } from "../motion/hooks";
-
-const SOURCES = [
-  {
-    name: "AFAD ve Kandilli Rasathanesi",
-    text: "Diri fay hatları, deprem kayıtları ve bölgesel istatistikler."
-  },
-  {
-    name: "Türkiye Bina Deprem Yönetmeliği",
-    text: "1975, 1998, 2007 ve 2018 yönetmelikleri. Binanın yaşı bu dönemlere göre ağırlıklandırılır."
-  },
-  {
-    name: "USGS",
-    text: "Uluslararası ivme modelleri ve levha hareketi verileri."
-  },
-  {
-    name: "Zemin haritaları",
-    text: "İl ve ilçe bazında zemin sınıfları, mikrobölgeleme çalışmaları ve sıvılaşma potansiyeli."
-  }
-];
-
-const FAQ_ITEMS = [
-  {
-    q: "Bu not resmi rapor yerine geçer mi?",
-    a: "Hayır. Yasal geçerliliği olan bir sonuç için Çevre, Şehircilik ve İklim Değişikliği Bakanlığı’nın lisanslandırdığı bir kuruluşa karot testi ve zemin etüdü yaptırmanız gerekir."
-  },
-  {
-    q: "A ile F arasındaki harfler ne anlatıyor?",
-    a: "A ve B, güncel yönetmeliklere yakın ve zemini iyi binaları gösterir. C ve D orta bölgedir, bir mühendisin bakması iyi olur. E ve F ise eski yapı ya da zayıf zemin nedeniyle öncelikle incelenmesi gereken binalardır."
-  },
-  {
-    q: "Zemin verileri ne kadar güncel?",
-    a: "Zemin sınıfı ve fay uzaklığı, AFAD ile yerel yönetimlerin yayımladığı haritalara dayanır. Koordinatınıza en yakın veri noktası kullanılır."
-  },
-  {
-    q: "Yüksek risk çıkarsa ilk adım ne?",
-    a: "Apartman yönetimiyle konuşun ve resmi risk tespiti için başvurun. Bu sırada ağır eşyaları duvara sabitleyin, toplanma alanınızı öğrenin ve deprem çantanızı hazırlayın."
-  }
-];
 
 // Üç bina aynı sarsıntıda: alçak olan hızlı, yüksek olan yavaş salınır.
 function SwayFigure() {
@@ -68,13 +33,34 @@ function SwayFigure() {
   );
 }
 
+function PointTable({ caption, head, rows }) {
+  return (
+    <table className="points">
+      <caption>{caption}</caption>
+      <thead className="visually-hidden">
+        <tr><th scope="col">{head}</th><th scope="col">Etki</th></tr>
+      </thead>
+      <tbody>
+        {rows.map(([name, effect]) => (
+          <tr key={name}>
+            <th scope="row">{name}</th>
+            <td>{effect}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const minus = ([name, points]) => [name, `−${points}`];
+
 function HowItWorks() {
   return (
     <>
-      <section className="page-head">
+      <section className="page-head page-head-short">
         <div className="wrap">
-          <h1>Üç bilgi, bir harf.</h1>
-          <p>Binanızın nerede olduğunu, ne zaman yapıldığını ve kaç katlı olduğunu bilmek, deprem karşısındaki durumuna dair çok şey söyler. Not şöyle oluşuyor.</p>
+          <h1>Not nasıl hesaplanıyor?</h1>
+          <p>Binanızın yeri, yapım yılı ve kat sayısı 100 puandan düşülerek bir harfe çevrilir. Hesabın tamamı bu sayfada.</p>
         </div>
       </section>
 
@@ -83,31 +69,34 @@ function HowItWorks() {
           <span className="plate" aria-hidden="true">1</span>
           <div className="process-text">
             <h2>Binanın yerini buluruz</h2>
-            <p>Adresinizi yazarsınız, sistem koordinatını bulur. Adres eksik ya da yeni açılmış bir sokaktaysa haritadan binanın üstüne dokunmak daha doğru sonuç verir.</p>
-            <p>Birkaç yüz metre bile fark eder: dere yatağındaki bina ile yamaçtaki bina aynı mahallede olup farklı zemine oturabilir.</p>
+            <p>Yazdığınız adresin koordinatı OpenStreetMap’te aranır. Adres eksikse ya da sokak yeni açıldıysa binayı haritadan işaretlemek daha doğru sonuç verir.</p>
+            <p>Adres bulunamazsa tahmin yürütmeyiz, haritadan seçmenizi isteriz.</p>
           </div>
+          <AddressFigure />
         </li>
         <li>
           <span className="plate" aria-hidden="true">2</span>
           <div className="process-text">
             <h2>Binayı tanırız</h2>
-            <p><strong>Yapım yılı</strong>, binanın hangi deprem yönetmeliğine göre yapıldığını gösterir.</p>
-            <p><strong>Kat sayısı</strong>, binanın ne kadar yavaş ya da hızlı sallandığını belirler. Alçak binalar kısa ve sert, yüksek binalar uzun ve ağır salınır.</p>
+            <p><strong>Yapım yılı</strong>, binanın hangi deprem yönetmeliğine göre yapıldığını gösterir. Puanı en çok bu etkiler.</p>
+            <p><strong>Kat sayısı</strong>, binanın nasıl sallandığını belirler. Alçak binalar kısa ve sert, yüksek binalar uzun ve ağır salınır.</p>
           </div>
           <SwayFigure />
         </li>
         <li>
           <span className="plate" aria-hidden="true">3</span>
           <div className="process-text">
-            <h2>Çevresine bakarız</h2>
-            <p>Koordinatınız üç veriyle karşılaştırılır: en yakın diri faya uzaklık, zeminin sınıfı ve sıvılaşma riski, bölgede geçmişte olmuş depremler.</p>
+            <h2>Yerin ne kadar sarsılabileceğine bakarız</h2>
+            <p>Koordinatınıza en yakın noktanın beklenen en büyük yer ivmesi okunur. Bu, 50 yıl içinde aşılma olasılığı %10 olan değerdir. Tablonun noktaları yaklaşık 10 kilometre aralıklıdır.</p>
+            <p>Aynı bina, haritanın koyu yerinde daha düşük, açık yerinde daha yüksek not alır.</p>
           </div>
+          <div className="process-figure"><HazardMap /></div>
         </li>
         <li>
           <span className="plate" aria-hidden="true">4</span>
           <div className="process-text">
             <h2>Harf notunu veririz</h2>
-            <p>Sonuçta bir harf, bir güvenlik puanı, size özel öneriler ve en yakın toplanma alanı yer alır. Raporu yazdırabilir ya da PDF olarak kaydedebilirsiniz.</p>
+            <p>Sonuçta bir harf, 100 üzerinden bir puan ve puanın nereden düştüğünü gösteren bir döküm görürsünüz. Raporu yazdırabilir ya da PDF olarak kaydedebilirsiniz.</p>
           </div>
           <dl className="process-figure grade-list">
             {GRADE_LETTERS.map((letter) => (
@@ -120,35 +109,38 @@ function HowItWorks() {
         </li>
       </ol>
 
-      <section className="sources" aria-labelledby="sources-title">
+      <section className="weights" aria-labelledby="weights-title">
         <div className="wrap">
-          <h2 id="sources-title">Veriler nereden geliyor?</h2>
-          <dl>
-            {SOURCES.map((source) => (
-              <div key={source.name}>
-                <dt>{source.name}</dt>
-                <dd>{source.text}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      <section className="questions" aria-labelledby="how-questions">
-        <div className="wrap questions-inner">
-          <h2 id="how-questions">Sık sorulanlar</h2>
-          <Faq items={FAQ_ITEMS} />
+          <h2 id="weights-title">Puan tablosu</h2>
+          <p className="section-lead">Yıl ve kat puanları toplanır, konum katsayısıyla çarpılır ve 100’den düşülür.</p>
+          <div className="weights-tables">
+            <PointTable caption="Yapım yılı" head="Dönem" rows={YEAR_POINTS.map(minus)} />
+            <PointTable caption="Kat sayısı" head="Kat" rows={FLOOR_POINTS.map(minus)} />
+            <PointTable
+              caption="Konum katsayısı"
+              head="Yer ivmesi"
+              rows={[["0,10 g ve altı", "× 0,6"], ["0,35 g", "× 1,0"], ["0,60 g ve üstü", "× 1,4"]]}
+            />
+          </div>
+          <p className="weights-example">
+            <GradePlate grade="D" size="sm" />
+            <span><strong>Örnek:</strong> Kadıköy’de 1987 yapımı 6 katlı bir binada yer ivmesi 0,45 g, katsayı 1,15’tir. 100 − (40 + 8) × 1,15 = 45 puan.</span>
+          </p>
+          <p className="section-lead">Harf sınırları: A 90, B 75, C 60, D 45, E 30 puandan başlar, altı F’dir.</p>
         </div>
       </section>
 
       <section className="limits" aria-labelledby="limits-title">
         <div className="wrap">
-          <h2 id="limits-title">Bu not neyi söyleyemez?</h2>
-          <div className="limits-text">
-            <p>Bu bir ön değerlendirmedir ve binanızın gerçek deprem performansını göstermez. Hiçbir bina için resmi mühendislik raporu yerine konulamaz. Güvenliğinizden endişe ediyorsanız resmi inceleme yaptırın.</p>
-            <p>Sonuç, girdiğiniz yapım yılı ve kat sayısına dayanır; yanlış bilgi yanlış not verir. EarthquakeCheck, buradaki verilere dayanarak alınan kararlardan hukuki sorumluluk kabul etmez.</p>
-            <Link className="button" to="/#risk-form">Binamı değerlendir</Link>
+          <div>
+            <h2 id="limits-title">Bu not neyi göremez?</h2>
+            <div className="limits-text">
+              <p>Çizimdeki iki bina aynı notu alır, çünkü hesap zemini bilmez. Oysa gevşek ve suya doygun zemin sarsıntıyı büyütebilir. Betonun kalitesi, demirin durumu ve kesilmiş kolonlar da bu hesapta yoktur.</p>
+              <p>Puan ağırlıklarını proje için biz belirledik; bir inşaat mühendisi tarafından onaylanmadılar. Notu resmi rapor yerine değil, araştırmaya nereden başlayacağınızı görmek için kullanın. EarthquakeCheck, bu nota dayanarak alınan kararlardan hukuki sorumluluk kabul etmez.</p>
+              <Link className="button" to="/#risk-form">Binamı değerlendir</Link>
+            </div>
           </div>
+          <SoilFigure />
         </div>
       </section>
     </>

@@ -11,7 +11,7 @@ const MAX_FLOORS = 20;
 const SETTLE_MS = 1150;
 const periodFormat = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-function Hero({ year, floors, onYearChange, onFloorsChange }) {
+function Hero({ year, floors, onYearChange, onFloorsChange, onStart }) {
   const era = getEra(year);
   const [street, shaking] = useStreet();
   const kerbRef = useRef(null);
@@ -70,7 +70,7 @@ function Hero({ year, floors, onYearChange, onFloorsChange }) {
             <strong>{era.code}.</strong> {era.text}
           </p>
 
-          <a className="button" href="#risk-form">Binamı değerlendir</a>
+          <a className="button" href="#risk-form" onClick={onStart}>Binamı değerlendir</a>
         </div>
 
         <div className="hero-street">

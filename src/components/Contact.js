@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import { submitContactMessage } from '../Api';
 
+const BELLS = [
+  { label: "E-posta", text: "mehmeteren850@gmail.com", href: "mailto:mehmeteren850@gmail.com" },
+  { label: "Telefon", text: "+90 507 027 6300", href: "tel:+905070276300" },
+  { label: "LinkedIn", text: "mehmet-eren-özden", href: "https://www.linkedin.com/in/mehmet-eren-%C3%B6zden" },
+  { label: "GitHub", text: "erenzdn", href: "https://github.com/erenzdn" }
+];
+
 function Contact() {
   const [formData, setFormData] = useState({
     fullName: '',
@@ -61,17 +68,12 @@ function Contact() {
   };
 
   return (
-    <>
-      <section className="page-head">
-        <div className="wrap">
-          <h1>Bize yazın.</h1>
-          <p>Bir hata mı gördünüz, notunuzla ilgili sorunuz mu var? Mesajınız doğrudan projeyi geliştiren kişiye ulaşır.</p>
-        </div>
-      </section>
-
-      <section className="wrap contact">
-        <div className="contact-form">
-          <h2>Mesaj gönderin</h2>
+    <section className="entrance">
+      <div className="wrap entrance-inner">
+        <div className="mailbox">
+          <span className="mailbox-slot" aria-hidden="true" />
+          <h1>Mesaj bırakın</h1>
+          <p>Hata bildirimi, notunuzla ilgili soru ya da öneri: doğrudan projeyi geliştiren kişiye ulaşır.</p>
           <form onSubmit={handleSubmit}>
             <div className="field">
               <label htmlFor="fullName">Ad soyad</label>
@@ -144,30 +146,25 @@ function Contact() {
           </form>
         </div>
 
-        <div className="contact-info">
-          <dl>
-            <div>
-              <dt>E-posta</dt>
-              <dd><a href="mailto:mehmeteren850@gmail.com">mehmeteren850@gmail.com</a></dd>
-            </div>
-            <div>
-              <dt>Telefon</dt>
-              <dd><a href="tel:+905070276300">+90 507 027 6300</a></dd>
-            </div>
-            <div>
-              <dt>Adres</dt>
-              <dd>İstanbul, Türkiye</dd>
-            </div>
-          </dl>
-          <iframe
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d48168.83165063538!2d28.950779079101566!3d41.03644605!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14cab7650656bd63%3A0x8ca058b28c20b6c3!2zTWFzbGFrLCDFnmnFn2xpL8Swc3RhbmJ1bA!5e0!3m2!1str!2str!4v1652278456023!5m2!1str!2str"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            title="EarthquakeCheck konumu, İstanbul"
-          />
+        <div className="bells">
+          <h2>Ya da zili çalın</h2>
+          <ul>
+            {BELLS.map(({ label, text, href }) => (
+              <li key={label}>
+                <a href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}>
+                  <span className="bell-button" aria-hidden="true" />
+                  <span>
+                    <span className="bell-label">{label}</span>
+                    <strong>{text}</strong>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
-    </>
+      </div>
+      <div className="kerb" aria-hidden="true" />
+    </section>
   );
 }
 

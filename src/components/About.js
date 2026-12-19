@@ -1,61 +1,14 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import Building from "./Building";
-
-const PRINCIPLES = [
-  {
-    name: "Kaynağı belli",
-    text: "AFAD zemin verileri, deprem yönetmelikleri ve yapı mühendisliği parametreleri temel alınır."
-  },
-  {
-    name: "Herkes okuyabilsin",
-    text: "Teknik rapor dili yerine bir harf, bir puan ve ne yapmanız gerektiği."
-  },
-  {
-    name: "Adresiniz sizde kalır",
-    text: "Değerlendirdiğiniz bina ya da adres veritabanımıza kaydedilmez."
-  }
-];
-
-const BUILT_WITH = [
-  {
-    name: "Arayüz",
-    text: "React ile yazıldı. Binalar hazır görsel değil, girdiğiniz yıl ve kat sayısına göre anında çizilir."
-  },
-  {
-    name: "Coğrafi veri",
-    text: "Koordinattan zemin sınıfı, en yakın fay uzaklığı ve bölgesel ivme katsayıları hesaplanır."
-  },
-  {
-    name: "Deprem mühendisliği",
-    text: "Bina yaşı ve kat sayısı, Türkiye Bina Deprem Yönetmeliği (TBDY) esaslarına göre modellenir."
-  }
-];
-
-function DefinitionSection({ id, title, items }) {
-  return (
-    <section className="sources" aria-labelledby={id}>
-      <div className="wrap">
-        <h2 id={id}>{title}</h2>
-        <dl>
-          {items.map((item) => (
-            <div key={item.name}>
-              <dt>{item.name}</dt>
-              <dd>{item.text}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  );
-}
 
 function About() {
   return (
     <>
       <section className="page-head page-head-street">
         <div className="wrap">
-          <h1>Herkes kendi binasını sorabilsin diye.</h1>
-          <p>EarthquakeCheck, deprem riskini herkesin anlayacağı bir cevaba çeviren ücretsiz ve bağımsız bir proje.</p>
+          <h1>Bu siteyi kim yapıyor?</h1>
+          <p>EarthquakeCheck, tek kişinin geliştirdiği ücretsiz ve bağımsız bir proje.</p>
         </div>
         <div className="page-street" aria-hidden="true">
           <Building year={1990} floors={5} raise={100} viewHeight={320} />
@@ -64,24 +17,16 @@ function About() {
         </div>
       </section>
 
-      <section className="founder" aria-labelledby="founder-title">
-        <div className="wrap founder-inner">
-          <div>
-            <h2 id="founder-title">Mehmet Eren Özden</h2>
-            <p className="founder-role">Kurucu, kıdemli yazılım mühendisi ve sistem mimarı</p>
-          </div>
-          <div className="founder-text">
-            <p>Coğrafi bilgi sistemleri, bulut altyapıları ve web teknolojileri üzerine çalışan bir bilgisayar mühendisi. EarthquakeCheck’in hesaplama altyapısını ve arayüzünü tasarlayıp geliştirdi.</p>
-            <p>AFAD sismik veri entegrasyonunu, koordinattan zemin sınıfı bulan algoritmaları ve Türkiye Bina Deprem Yönetmeliği parametrelerinin dijitale aktarılmasını yürütüyor.</p>
-            <p><a href="https://mehmeterenozden.com" target="_blank" rel="noopener noreferrer">mehmeterenozden.com</a></p>
-          </div>
+      <article className="wrap letter">
+        <p className="letter-open">Ben Mehmet Eren Özden, bilgisayar mühendisiyim. Bu sitenin hesabını da arayüzünü de ben yazdım.</p>
+        <div>
+          <p>Deprem riskini anlatan belgeler çoğunlukla uzman diliyle yazılıyor. Burada üç soruluk bir formla, oturduğunuz bina hakkında anlaşılır bir ilk fikir vermeye çalışıyorum.</p>
+          <p>Bir hesabın size harf notu vermesi, ona körü körüne güvenmeniz için yeterli değil. Bu yüzden <Link to="/nasil-calisir">puan tablosunun tamamı</Link> açık: hangi bilginin kaç puan düşürdüğünü ve hesabın neleri göremediğini orada okuyabilirsiniz.</p>
+          <p>Adresinizi ve konumunuzu kaydetmiyorum. Bir konum için veri yoksa ya da adres bulunamazsa, tahmini bir not yerine bunu söylüyorum.</p>
+          <p>Bir yanlış görürseniz <Link to="/iletisim">bana yazın</Link>. Diğer işlerim <a href="https://mehmeterenozden.com" target="_blank" rel="noopener noreferrer">mehmeterenozden.com</a> adresinde.</p>
+          <p className="letter-sign">Mehmet Eren Özden</p>
         </div>
-      </section>
-
-      <DefinitionSection id="principles-title" title="Nasıl çalışıyoruz?" items={PRINCIPLES} />
-      <DefinitionSection id="built-title" title="Altında ne var?" items={BUILT_WITH} />
-
-      <p className="wrap credits">Veri sağlayıcı: AFAD. Akademik katkı: TÜBİTAK.</p>
+      </article>
     </>
   );
 }
