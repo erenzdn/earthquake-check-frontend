@@ -41,10 +41,11 @@ Temel kullanıcı akışı:
 
 ### 2.4 Animasyon ve Etkileşim
 
-- `framer-motion`:
-  - Giriş animasyonları, adım geçişleri, hover/tap mikro etkileşimleri
-- `aos` (Animate On Scroll):
-  - Scroll sırasında fade-up benzeri animasyon efektleri
+- Ek animasyon kütüphanesi yok; CSS, SVG ve canvas kullanılır.
+- `src/motion/street.js`: binaların salınım modeli. Kat başına yaklaşık 0,1 saniyelik periyotla iki titreşim modu hesaplanır, genlik görünür olsun diye abartılır. Sismograf aynı veriyi çizer.
+- Deprem haritası son kayıtları zaman sırasıyla oynatır; zaman çubuğu elle kaydırılabilir.
+- Yönetmelik bölümünde kaydırmayla ilerleyen röntgen şeridi kolon ve etriyeleri gösterir (temsili çizim).
+- `prefers-reduced-motion` açıkken kendiliğinden oynayan animasyonlar kapanır, sarsıntı yalnızca sismograf çizgisi olarak gösterilir.
 
 ### 2.5 API İletişimi
 
@@ -57,13 +58,10 @@ Temel kullanıcı akışı:
 
 ### 2.6 Stil ve UI Katmanı
 
-- Global CSS (`App.css`, `index.css`)
-- CSS Custom Properties (design tokens):
-  - renkler, gölgeler, geçişler, border-radius değerleri
-- Responsive tasarım:
-  - `@media` kırılımları (`1024`, `992`, `768`, `480`)
-- Print stylesheet:
-  - Sonuç ekranında yazdırma için optimize edilmiş görünüm
+- `src/index.css`: renk, yazı ve boşluk değişkenleri, temel öğeler
+- `src/App.css`: bölüm ve bileşen stilleri (kırılımlar: `1000`, `760`, `480`)
+- `src/components/PrintReport.css`: A4 rapor stilleri
+- Yazı tipleri: Sofia Sans ve Sofia Sans Extra Condensed (`@fontsource-variable`, uygulamayla birlikte sunulur)
 
 ### 2.7 Test ve Kalite
 
@@ -77,18 +75,20 @@ Temel kullanıcı akışı:
 - `public/index.html` içinde:
   - tema rengi
   - viewport
-  - Leaflet CSS linki
   - SEO amaçlı temel description
 
 ## 3) Mimari Yapı
 
 ### 3.1 Dosya/Bileşen Organizasyonu
 
-- `src/App.js`: Uygulama kabuğu, router, ana layout, footer
-- `src/components/AddressForm.js`: Ana iş akışını yöneten çok adımlı form + sonuç ekranı
-- `src/components/Map.js`: Harita bileşeni ve konum seçim davranışı
-- `src/components/Navbar.js`: Üst gezinme ve mobil menü
-- `src/components/HowItWorks.js`, `About.js`, `Contact.js`: Statik/içerik odaklı sayfalar
+- `src/App.js`: Router ve sayfa iskeleti
+- `src/components/Home.js`: Ana sayfa (`Hero`, `QuakeMap`, `AddressForm`, `EraStreet`, `Faq`)
+- `src/components/Building.js`: Yıl ve kat sayısına göre çizilen apartman (SVG)
+- `src/components/QuakeMap.js`: Kandilli kayıtları ve Türkiye haritası
+- `src/components/AddressForm.js`: Çok adımlı form ve sonuç ekranı
+- `src/components/PrintReport.js`: Yazdırılan rapor
+- `src/components/Map.js`: Konum seçme haritası
+- `src/data/`: Yönetmelik dönemleri, harf notları, Türkiye sınırı
 - `src/Api.js`: Backend API çağrıları
 
 ### 3.2 Durum Yönetimi Yaklaşımı
@@ -113,14 +113,15 @@ olarak değerlendirilebilir.
 
 ## 4) UI/UX Tasarım Yaklaşımı
 
-### 4.1 Tasarım Dili
+### 4.1 Tasarım Dili: Türk apartmanı
 
-Arayüz modern, kart tabanlı, yumuşak gölgeler ve gradient vurgular içeren bir dil kullanır. Tasarım dili şu prensiplere dayanır:
+Görsel dil, kullanıcının değerlendirdiği şeyden gelir: apartman.
 
-- Güven veren mavi tonları (ana aksan)
-- Yüksek kontrastlı aksiyon butonları
-- Bilgi yoğun alanlarda kart/section ayrımı
-- Animasyonla rehberlik edilen kullanıcı akışı
+- Ana öğe, girilen yıl ve kat sayısına göre değişen bina çizimi. Beş yönetmelik döneminin cephesi farklıdır.
+- Harf notu, adım numaraları ve düğmeler emaye kapı numarası levhası biçimindedir.
+- Renkler: levha mavisi `#12429B`, fıstık yeşili `#CFE0CA`, mozaik sarısı `#F4C63D`, tente kırmızısı `#C93A22`, mürekkep `#14264F`.
+- Kaçınılanlar: degrade, parıltı, cam efekti, sahte panel görselleri, her bölüme ikonlu kart, büyük harfli üst etiketler.
+- Veri gelmezse örnek veri gösterilmez, durum açıkça söylenir.
 
 ### 4.2 Bilgi Mimarisi
 
@@ -165,7 +166,7 @@ Bu düzen, hem ürün kullanımını hem de güven/şeffaflık ihtiyacını deng
 ### 5.1 Ana Sayfa (`/`)
 
 - Hero alanı (başlık, açıklama, CTA)
-- Scroll animasyonlu tanıtım bloğu
+- Son depremler haritası
 - Ana form bileşeni (`AddressForm`)
 - Kullanıcıyı hızlı aksiyona yönlendiren bir “Hemen Başla” yapısı
 
@@ -180,7 +181,6 @@ Bu düzen, hem ürün kullanımını hem de güven/şeffaflık ihtiyacını deng
 - Misyon/vizyon kartları
 - Kurucu profili ve görsel sunumu
 - Veri kaynakları ve analiz yöntemleri içeriksel anlatımı
-- Kurumsal güven inşası odaklı yapı
 
 ### 5.4 İletişim (`/iletisim`)
 
@@ -210,7 +210,7 @@ Gönderilen payload (özet):
 
 UI tarafında kullanılan önemli alanlar:
 
-- `safetyGrade` (A-F)
+- `riskClass` ya da `safetyGrade` (A-F)
 - `safetyGradePercentage`
 - `evaluationNotes`
 - `nearestAssemblyArea`
@@ -221,7 +221,7 @@ UI tarafında kullanılan önemli alanlar:
 - Harita ve adres girişinin birlikte sunulması
 - Görsel olarak anlaşılır risk metrikleri
 - Mobil uyumluluk ve yazdırma desteği
-- Kapsamlı animasyonlarla modern kullanıcı hissi
+- Konuya özgü, ayırt edilebilir görsel dil
 
 ## 8) Geliştirilebilir Alanlar (Teknik ve Tasarımsal)
 
@@ -243,6 +243,6 @@ UI tarafında kullanılan önemli alanlar:
 
 ## 9) Sonuç
 
-Bu frontend, deprem risk değerlendirme gibi kritik bir kullanım senaryosunu sade ve etkili bir kullanıcı deneyimiyle sunan; modern React ekosistemi, harita teknolojileri ve animasyon odaklı bir tasarım diliyle inşa edilmiş bir projedir.
+Bu frontend, deprem risk değerlendirme gibi kritik bir kullanım senaryosunu sade ve etkili bir kullanıcı deneyimiyle sunan; modern React ekosistemi, harita teknolojileri ve apartman temalı özgün bir tasarım diliyle inşa edilmiş bir projedir.
 
 Mimari sade, genişlemeye uygun ve özellikle kullanıcıyı adım adım yönlendiren form kurgusu sayesinde ürün hedefiyle uyumludur.

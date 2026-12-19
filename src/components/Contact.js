@@ -1,6 +1,4 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { LuPhone, LuMail, LuMapPin, LuLinkedin, LuGithub, LuGlobe } from 'react-icons/lu';
 import { submitContactMessage } from '../Api';
 
 function Contact() {
@@ -63,115 +61,20 @@ function Contact() {
   };
 
   return (
-    <div className="page-container contact-page">
-      <div className="page-header">
-        <h1 className="page-title">İletişim</h1>
-        <p className="page-subtitle">Sorularınız ve geri bildirimleriniz için bizimle iletişime geçin</p>
-      </div>
+    <>
+      <section className="page-head">
+        <div className="wrap">
+          <h1>Bize yazın.</h1>
+          <p>Bir hata mı gördünüz, notunuzla ilgili sorunuz mu var? Mesajınız doğrudan projeyi geliştiren kişiye ulaşır.</p>
+        </div>
+      </section>
 
-      <div className="contact-container contact-layout">
-        <motion.div
-          className="contact-info"
-          initial={{ opacity: 0, x: -30 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <h2>Bize Ulaşın</h2>
-
-          <div className="contact-block">
-            <div className="contact-icon">
-              <LuPhone />
-            </div>
-            <div className="contact-text">
-              <h3>Telefon</h3>
-              <p>+90 507 027 6300</p>
-            </div>
-          </div>
-
-          <div className="contact-block">
-            <div className="contact-icon">
-              <LuMail />
-            </div>
-            <div className="contact-text">
-              <h3>E-posta</h3>
-              <p>mehmeteren850@gmail.com</p>
-            </div>
-          </div>
-
-          <div className="contact-block">
-            <div className="contact-icon">
-              <LuMapPin />
-            </div>
-            <div className="contact-text">
-              <h3>Adres</h3>
-              <p>İstanbul, Türkiye</p>
-            </div>
-          </div>
-
-          <div className="social-links">
-            <h3>Sosyal Medya & İletişim</h3>
-            <div className="social-icons">
-              <a
-                href="https://www.linkedin.com/in/mehmet-eren-%C3%B6zden"
-                className="social-icon"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-              >
-                <LuLinkedin />
-              </a>
-              <a
-                href="https://github.com/erenzdn"
-                className="social-icon"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub"
-              >
-                <LuGithub />
-              </a>
-              <a
-                href="mailto:mehmeteren850@gmail.com"
-                className="social-icon"
-                aria-label="E-posta"
-              >
-                <LuMail />
-              </a>
-              <a
-                href="https://mehmeterenozden.com"
-                className="social-icon"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Web Sitesi"
-              >
-                <LuGlobe />
-              </a>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div
-          className="contact-form-container"
-          initial={{ opacity: 0, x: 30 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-        >
-          <h2>Mesaj Gönderin</h2>
-
-          {submitStatus === 'success' && (
-            <div className="success-message">
-              Mesajınız başarıyla gönderildi! En kısa sürede size dönüş yapacağız.
-            </div>
-          )}
-
-          {submitStatus === 'error' && (
-            <div className="form-alert error">
-              {errorMessage}
-            </div>
-          )}
-
-          <form className="contact-form" onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="fullName">Ad Soyad</label>
+      <section className="wrap contact">
+        <div className="contact-form">
+          <h2>Mesaj gönderin</h2>
+          <form onSubmit={handleSubmit}>
+            <div className="field">
+              <label htmlFor="fullName">Ad soyad</label>
               <input
                 type="text"
                 id="fullName"
@@ -180,11 +83,11 @@ function Contact() {
                 onChange={handleChange}
                 required
                 maxLength={120}
-                placeholder="Adınız ve soyadınız"
+                autoComplete="name"
+                placeholder="Örnek: Ayşe Yılmaz…"
               />
             </div>
-
-            <div className="form-group">
+            <div className="field">
               <label htmlFor="email">E-posta</label>
               <input
                 type="email"
@@ -194,11 +97,12 @@ function Contact() {
                 onChange={handleChange}
                 required
                 maxLength={255}
-                placeholder="E-posta adresiniz"
+                autoComplete="email"
+                spellCheck={false}
+                placeholder="Örnek: ayse@ornek.com…"
               />
             </div>
-
-            <div className="form-group">
+            <div className="field">
               <label htmlFor="subject">Konu</label>
               <input
                 type="text"
@@ -208,11 +112,11 @@ function Contact() {
                 onChange={handleChange}
                 required
                 maxLength={150}
-                placeholder="Mesaj konunuz"
+                autoComplete="off"
+                placeholder="Örnek: Adresim bulunamadı…"
               />
             </div>
-
-            <div className="form-group">
+            <div className="field">
               <label htmlFor="message">Mesaj</label>
               <textarea
                 id="message"
@@ -222,42 +126,48 @@ function Contact() {
                 required
                 minLength={10}
                 maxLength={4000}
-                placeholder="Mesajınızı buraya yazın..."
-                rows="5"
-              ></textarea>
+                rows={6}
+                placeholder="En az 10 karakter…"
+              />
             </div>
 
-            <button
-              type="submit"
-              className={`submit-button ${isSubmitting ? 'loading' : ''}`}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <span className="loading-spinner"></span>
-              ) : (
-                "Mesaj Gönder"
+            <div aria-live="polite">
+              {submitStatus === 'success' && (
+                <p className="notice notice-ok">Mesajınız gönderildi. En kısa sürede dönüş yapacağız.</p>
               )}
+              {submitStatus === 'error' && <p className="notice notice-error">{errorMessage}</p>}
+            </div>
+
+            <button type="submit" className="button" disabled={isSubmitting}>
+              {isSubmitting ? 'Gönderiliyor…' : 'Mesajı gönder'}
             </button>
           </form>
-        </motion.div>
-      </div>
+        </div>
 
-      <div className="map-section contact-map-section">
-        <h2 className="section-title">Konum</h2>
-        <div className="google-map contact-map-card">
+        <div className="contact-info">
+          <dl>
+            <div>
+              <dt>E-posta</dt>
+              <dd><a href="mailto:mehmeteren850@gmail.com">mehmeteren850@gmail.com</a></dd>
+            </div>
+            <div>
+              <dt>Telefon</dt>
+              <dd><a href="tel:+905070276300">+90 507 027 6300</a></dd>
+            </div>
+            <div>
+              <dt>Adres</dt>
+              <dd>İstanbul, Türkiye</dd>
+            </div>
+          </dl>
           <iframe
             src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d48168.83165063538!2d28.950779079101566!3d41.03644605!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14cab7650656bd63%3A0x8ca058b28c20b6c3!2zTWFzbGFrLCDFnmnFn2xpL8Swc3RhbmJ1bA!5e0!3m2!1str!2str!4v1652278456023!5m2!1str!2str"
-            width="100%"
-            height="450"
-            style={{ border: 0 }}
-            allowFullScreen=""
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            title="EarthquakeCheck Ofis Konumu"
-          ></iframe>
+            title="EarthquakeCheck konumu, İstanbul"
+          />
         </div>
-      </div>
-    </div>
+      </section>
+    </>
   );
 }
 

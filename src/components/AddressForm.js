@@ -1,73 +1,74 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Building from "./Building";
+import GradePlate from "./GradePlate";
 import Map from "./Map";
-import { motion } from "framer-motion";
+import PrintReport from "./PrintReport";
+import Seismograph from "./Seismograph";
 import { fetchEvaluation } from "../Api";
-import { LuShieldAlert, LuHouse, LuBuilding2, LuMapPinHouse, LuPrinter, LuBadgeCheck, LuCircleGauge, LuActivity, LuSearch, LuLayers, LuCpu, LuFileText } from "react-icons/lu";
+import { GRADES, GRADE_LETTERS } from "../data/grades";
+import { useStreet } from "../motion/hooks";
 import { getGeneralErrorMessage, toUserFriendlyFieldErrors } from "../utils/errorMapping";
 
-function AddressForm() {
+const STEPS = ["Konum", "Bina", "Sonuç"];
+const ANALYSIS_LINES = [
+  "Konum okunuyor",
+  "Yapım yılı ve kat sayısı işleniyor",
+  "Not hesaplanıyor"
+];
+
+function AddressForm({ initialYearBuilt = "", initialFloorCount = "" }) {
   const [address, setAddress] = useState("");
-  const [yearBuilt, setYearBuilt] = useState("");
-  const [floorCount, setFloorCount] = useState("");
+  const [yearBuilt, setYearBuilt] = useState(initialYearBuilt);
+  const [floorCount, setFloorCount] = useState(initialFloorCount);
   const [addressMode, setAddressMode] = useState("manual");
   const [mapCoordinates, setMapCoordinates] = useState(null);
   const [formStep, setFormStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [generalError, setGeneralError] = useState("");
-  const [apiFeedback, setApiFeedback] = useState(null);
   const [evaluationResult, setEvaluationResult] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisStep, setAnalysisStep] = useState(0);
-  const [isTremorActive, setIsTremorActive] = useState(false);
-  const [displayPercentage, setDisplayPercentage] = useState(0);
+  const formRef = useRef(null);
+  const stageRef = useRef(null);
+  const lastStage = useRef("1-false");
+  const [street] = useStreet();
 
+  // Hesaplama sürdükçe yandaki bina sallanır, sismograf onu çizer.
   useEffect(() => {
-    if (formStep === 3 && evaluationResult) {
-      setDisplayPercentage(0);
-      let start = 0;
-      const end = evaluationResult.safetyGradePercentage || 0;
-      if (end === 0) return;
-      
-      const duration = 1500; // ms
-      const stepTime = Math.max(Math.floor(duration / end), 15);
-      
-      const timer = setInterval(() => {
-        start += 1;
-        if (start >= end) {
-          setDisplayPercentage(end);
-          clearInterval(timer);
-        } else {
-          setDisplayPercentage(start);
-        }
-      }, stepTime);
-      
-      return () => clearInterval(timer);
+    if (!isAnalyzing) return undefined;
+    street.quake({ endless: true });
+    return () => street.stop();
+  }, [isAnalyzing, street]);
+
+  // Üstteki çizimde seçilen değerler forma taşınır.
+  useEffect(() => {
+    if (initialYearBuilt) setYearBuilt(initialYearBuilt);
+  }, [initialYearBuilt]);
+  useEffect(() => {
+    if (initialFloorCount) setFloorCount(initialFloorCount);
+  }, [initialFloorCount]);
+
+  // Adım değişince odak yeni adımın başlığına geçer, hatada ilk hatalı alana.
+  useEffect(() => {
+    const stage = `${formStep}-${isAnalyzing}`;
+    if (lastStage.current !== stage) stageRef.current?.focus();
+    lastStage.current = stage;
+  }, [formStep, isAnalyzing]);
+  useEffect(() => {
+    if (Object.keys(fieldErrors).length > 0) {
+      formRef.current?.querySelector("[aria-invalid='true']")?.focus();
     }
-  }, [formStep, evaluationResult]);
+  }, [fieldErrors]);
 
   const MIN_YEAR_BUILT = 1800;
   const MAX_YEAR_BUILT = new Date().getFullYear();
   const MIN_FLOOR_COUNT = 0;
   const MAX_FLOOR_COUNT = 100;
   const MAX_ADDRESS_LENGTH = 500;
-  const VALID_SAFETY_GRADES = ["A", "B", "C", "D", "E", "F"];
-
-  const normalizeSafetyGrade = (grade) =>
-    VALID_SAFETY_GRADES.includes(grade) ? grade : "C";
 
   const sanitizeNumericInput = (value) => (value || "").replace(/[<>'";-]/g, "").replace(/\D/g, "");
-
-  const allowOnlyDigitKeys = (event) => {
-    const allowedKeys = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Home", "End"];
-    if (allowedKeys.includes(event.key)) {
-      return;
-    }
-
-    if (!/^\d$/.test(event.key)) {
-      event.preventDefault();
-    }
-  };
 
   const handleYearBuiltChange = (event) => {
     const cleaned = sanitizeNumericInput(event.target.value).slice(0, 4);
@@ -83,23 +84,6 @@ function AddressForm() {
     setFloorCount(cleaned);
   };
 
-  const handleNumericPaste = (event, field) => {
-    event.preventDefault();
-    const pasted = event.clipboardData.getData("text");
-
-    if (field === "yearBuilt") {
-      setYearBuilt(sanitizeNumericInput(pasted).slice(0, 4));
-      return;
-    }
-
-    let cleaned = sanitizeNumericInput(pasted).slice(0, 3);
-    const numeric = Number(cleaned);
-    if (!Number.isNaN(numeric) && numeric > MAX_FLOOR_COUNT) {
-      cleaned = String(MAX_FLOOR_COUNT);
-    }
-    setFloorCount(cleaned);
-  };
-  
   const normalizeOptionalText = (value) => {
     const trimmed = (value || "").trim();
     return trimmed === "" ? null : trimmed;
@@ -134,7 +118,7 @@ function AddressForm() {
     const longitudeValue = normalizeOptionalNumber(mapCoordinates?.lng);
 
     if (numericYearBuilt === null) {
-      nextErrors.yearBuilt = "Yapım yılı zorunludur.";
+      nextErrors.yearBuilt = "Yapım yılını girin. Emin değilseniz yaklaşık bir yıl yazın.";
     } else if (!Number.isInteger(numericYearBuilt)) {
       nextErrors.yearBuilt = "Yapım yılı geçerli bir sayı olmalıdır.";
     } else if (!isInRange(numericYearBuilt, MIN_YEAR_BUILT, MAX_YEAR_BUILT)) {
@@ -142,7 +126,7 @@ function AddressForm() {
     }
 
     if (numericFloorCount === null) {
-      nextErrors.floorCount = "Kat sayısı zorunludur.";
+      nextErrors.floorCount = "Kat sayısını girin.";
     } else if (!isInRange(numericFloorCount, MIN_FLOOR_COUNT, MAX_FLOOR_COUNT)) {
       nextErrors.floorCount = `Kat sayısı ${MIN_FLOOR_COUNT}-${MAX_FLOOR_COUNT} aralığında olmalıdır.`;
     }
@@ -166,7 +150,6 @@ function AddressForm() {
 
     // Reset results and errors
     setGeneralError("");
-    setApiFeedback(null);
     setEvaluationResult(null);
     setFieldErrors({});
     setIsLoading(true);
@@ -179,7 +162,6 @@ function AddressForm() {
       latitude: normalizeOptionalNumber(mapCoordinates?.lat),
       longitude: normalizeOptionalNumber(mapCoordinates?.lng)
     };
-    console.debug("[AddressForm] normalized submit payload:", normalizedPayload);
 
     // 1. Start the API call in the background
     let apiPromise = fetchEvaluation(normalizedPayload);
@@ -197,35 +179,19 @@ function AddressForm() {
         apiError = err;
       });
 
-    // 2. Start the simulation animation
+    // 2. Bekleme ekranı: sarsılan bina ve üç satırlık ilerleme
     setIsAnalyzing(true);
     setAnalysisStep(1);
 
-    // Helper to sleep (0ms in tests to avoid test timeouts and keep them fast)
-    const isTest = process.env.NODE_ENV === "test";
-    const stepDelay = isTest ? 0 : 800;
+    // Testlerde bekleme yok
+    const stepDelay = process.env.NODE_ENV === "test" ? 0 : 700;
     const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     try {
-      // Step 1: 0 to 800ms
       await delay(stepDelay);
       setAnalysisStep(2);
-
-      // Step 2: 800 to 1600ms
       await delay(stepDelay);
       setAnalysisStep(3);
-
-      // Step 3: 1600 to 2400ms
-      await delay(stepDelay);
-      setAnalysisStep(4);
-      setIsTremorActive(true); // Trigger tactile shake!
-
-      // Step 4: 2400 to 3200ms
-      await delay(stepDelay);
-      setIsTremorActive(false); // Turn off shake
-      setAnalysisStep(5);
-
-      // Step 5: 3200 to 4000ms
       await delay(stepDelay);
 
       // 3. Coordinate transition to results
@@ -247,19 +213,28 @@ function AddressForm() {
 
       // If API succeeded, transition to Step 3 (Results)
       if (apiResult) {
-        const normalizedResult = {
+        // Backend harf notunu riskClass alanında gönderir.
+        const safetyGrade = apiResult.safetyGrade ?? apiResult.riskClass;
+        if (!GRADES[safetyGrade]) {
+          // Not okunamıyorsa varsayılan bir harf göstermek yanıltıcı olur.
+          throw Object.assign(new Error("Geçersiz harf notu"), { status: 502 });
+        }
+        // Form sonradan değişse de sonuç, hesaplandığı bilgilerle gösterilir.
+        setEvaluationResult({
           ...apiResult,
-          safetyGrade: normalizeSafetyGrade(apiResult.safetyGrade)
-        };
-        setEvaluationResult(normalizedResult);
-        setApiFeedback({ type: "success", message: "Değerlendirme başarıyla tamamlandı." });
+          safetyGrade,
+          input: {
+            yearBuilt: normalizedPayload.yearBuilt,
+            floorCount: normalizedPayload.floorCount,
+            address: normalizedPayload.address,
+            coordinates: mapCoordinates,
+            locationText
+          }
+        });
         setIsAnalyzing(false);
         setFormStep(3);
       }
     } catch (err) {
-      console.error("[AddressForm] submit error:", err);
-      console.error("[AddressForm] error response body:", err?.responseBody);
-      console.error("[AddressForm] error details:", err?.details);
       setFieldErrors(toUserFriendlyFieldErrors(err?.details || {}));
       setGeneralError(getGeneralErrorMessage(err));
       setIsAnalyzing(false); // Go back to form if error occurs
@@ -271,7 +246,6 @@ function AddressForm() {
   const switchToStep2 = (e) => {
     e.preventDefault();
     setGeneralError("");
-    setApiFeedback(null);
     setFieldErrors({});
 
     const trimmedAddress = address.trim();
@@ -280,7 +254,7 @@ function AddressForm() {
 
     if (!hasAddress && !hasCoordinates) {
       setFieldErrors({
-        location: "Devam etmek için adres girin veya haritadan konum seçin."
+        location: "Devam etmek için adres yazın ya da haritadan konum seçin."
       });
       return;
     }
@@ -295,1061 +269,243 @@ function AddressForm() {
     setFormStep(2);
   };
 
-  // Form içeriğindeki animasyon varyantları
-  const formVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { 
-      opacity: 1, 
-      y: 0,
-      transition: {
-        type: "spring",
-        stiffness: 260,
-        damping: 20
-      }
-    },
-    exit: { 
-      opacity: 0, 
-      y: -20,
-      transition: { duration: 0.3 }
-    }
-  };
-
-  // Input animasyon varyantları
-  const inputVariants = {
-    focus: { scale: 1.02, boxShadow: "0 0 0 3px rgba(99, 102, 241, 0.15)" },
-    blur: { scale: 1, boxShadow: "none" }
-  };
-
-  // Derecelendirmeye göre renkleri belirle
-  const getGradeColor = (grade) => {
-    const gradeColors = {
-      'A': '#10B981', // Yeşil
-      'B': '#22D3EE', // Turkuaz
-      'C': '#FCD34D', // Sarı
-      'D': '#F97316', // Turuncu
-      'E': '#F87171', // Kırmızı
-      'F': '#EF4444'  // Koyu Kırmızı
-    };
-    
-    return gradeColors[grade] || '#FCD34D'; // Varsayılan olarak sarı
-  };
-  
-  // Derecelendirmeye göre metni belirle
-  const getGradeText = (grade) => {
-    const gradeTexts = {
-      'A': 'Çok Yüksek Güvenlik',
-      'B': 'Yüksek Güvenlik',
-      'C': 'İyi Güvenlik',
-      'D': 'Orta Güvenlik',
-      'E': 'Düşük Güvenlik',
-      'F': 'Çok Düşük Güvenlik'
-    };
-    
-    return gradeTexts[grade] || 'Belirsiz Güvenlik';
-  };
-
-  // Tavsiye metnini belirle
-  const getRecommendationText = (grade) => {
-    const recommendations = {
-      'A': 'Binanız çok yüksek güvenlik seviyesine sahip. Rutin kontroller dışında özel bir işleme gerek yoktur.',
-      'B': 'Binanız yüksek güvenlik seviyesine sahip. Düzenli bakımlarla bu seviyeyi koruyabilirsiniz.',
-      'C': 'Binanız iyi güvenlik seviyesinde. Bazı küçük iyileştirmeler yapılması tavsiye edilir.',
-      'D': 'Binanız orta güvenlik seviyesinde. Bir mühendis tarafından değerlendirilmesi önerilir.',
-      'E': 'Binanız düşük güvenlik seviyesinde. En kısa sürede bir yapı mühendisi ile iletişime geçmeniz tavsiye edilir.',
-      'F': 'Binanız çok düşük güvenlik seviyesinde. Acil olarak bir yapı mühendisi ile görüşmelisiniz.'
-    };
-    
-    return recommendations[grade] || 'Binanızın güvenlik durumu belirsiz. Bir yapı mühendisi ile iletişime geçmeniz tavsiye edilir.';
-  };
-
+  const activeStep = isAnalyzing ? 3 : formStep;
+  const grade = evaluationResult ? GRADES[evaluationResult.safetyGrade] : null;
+  const percentage = evaluationResult?.safetyGradePercentage;
+  const hasYear = toRequiredInt(yearBuilt) >= MIN_YEAR_BUILT;
+  const locationText = mapCoordinates
+    ? `${mapCoordinates.lat.toFixed(5)}, ${mapCoordinates.lng.toFixed(5)}`
+    : address.trim();
 
   return (
-    <div className="form-container">
-      <h2 className="form-title">Deprem Risk Analizi</h2>
-      
-      {/* Adım Göstergesi */}
-      <div className="form-progress">
-        <div className={`progress-step ${formStep >= 1 ? 'active' : ''}`}>
-          <div className="step-indicator">1</div>
-          <span className="step-label">Adres</span>
-        </div>
-        <div className="progress-line"></div>
-        <div className={`progress-step ${formStep >= 2 ? 'active' : ''}`}>
-          <div className="step-indicator">2</div>
-          <span className="step-label">Bina Bilgileri</span>
-        </div>
-        <div className="progress-line"></div>
-        <div className={`progress-step ${formStep >= 3 || isAnalyzing ? 'active' : ''}`}>
-          <div className="step-indicator flex items-center justify-center">
-            {isAnalyzing ? <span className="sim-spinner" style={{ borderWidth: '1.5px' }}></span> : "3"}
-          </div>
-          <span className="step-label">Sonuç</span>
-        </div>
-      </div>
-      
-      {/* Adım 1: Adres Girişi */}
-      {formStep === 1 && (
-        <motion.div
-          key="step1"
-          variants={formVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-        >
-          {/* Adres giriş modu seçici */}
-          <div className="address-mode-toggle">
-            <button 
-              type="button" 
-              className={`mode-option ${addressMode === "manual" ? "active" : ""}`}
-              onClick={() => setAddressMode("manual")}
+    <div className="assess-layout">
+      <div className="assess-main" ref={formRef}>
+        <ol className="steps">
+          {STEPS.map((step, index) => (
+            <li
+              key={step}
+              className={activeStep > index + 1 ? "is-done" : undefined}
+              aria-current={activeStep === index + 1 ? "step" : undefined}
             >
-              <span>Adres Yaz</span>
-            </button>
-            <button 
-              type="button" 
-              className={`mode-option ${addressMode === "map" ? "active" : ""}`}
-              onClick={() => setAddressMode("map")}
-            >
-              <span>Haritadan Seç</span>
-            </button>
-          </div>
-          
-          <form onSubmit={switchToStep2}>
-            <div className="form-note">
-              Adres girerseniz sistem koordinatları otomatik bulmaya çalışır. En doğru sonuç için haritadan konum seçebilirsiniz.
+              <span className="step-number">{index + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+
+        {formStep === 1 && (
+          <form onSubmit={switchToStep2} noValidate>
+            <h3 tabIndex={-1} ref={stageRef}>Bina nerede?</h3>
+
+            <div className="mode-switch" role="group" aria-label="Konum girme yöntemi">
+              <button type="button" aria-pressed={addressMode === "manual"} onClick={() => setAddressMode("manual")}>
+                Adres yaz
+              </button>
+              <button type="button" aria-pressed={addressMode === "map"} onClick={() => setAddressMode("map")}>
+                Haritadan seç
+              </button>
             </div>
 
-            {/* Manuel adres girişi */}
-            {addressMode === "manual" && (
-              <div className="form-group">
-                <label htmlFor="address" className="form-label">Adres Bilgisi</label>
-                <motion.input
+            {addressMode === "manual" ? (
+              <div className="field">
+                <label htmlFor="address">Adres</label>
+                <input
                   id="address"
-                  className="form-input"
+                  name="address"
                   type="text"
+                  autoComplete="street-address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Tam adresinizi giriniz"
+                  placeholder="Örnek: Moda Caddesi 12, Kadıköy, İstanbul…"
                   maxLength={MAX_ADDRESS_LENGTH}
-                  variants={inputVariants}
-                  whileFocus="focus"
-                  initial="blur"
+                  aria-invalid={Boolean(fieldErrors.address || fieldErrors.location)}
+                  aria-describedby="address-hint address-error"
                 />
-                {fieldErrors.address && <div className="form-error">{fieldErrors.address}</div>}
-                {fieldErrors.location && <div className="form-error">{fieldErrors.location}</div>}
-                <p className="form-hint">
-                  Adres doğruluğu düşük olabilir, haritadan konum doğrulamanız önerilir.
+                <p className="field-hint" id="address-hint">
+                  Adres her zaman tam bulunamayabilir. En doğru sonuç için haritadan binanızı işaretleyin.
+                </p>
+                <p className="field-error" id="address-error" role="alert">
+                  {fieldErrors.address || fieldErrors.location}
                 </p>
               </div>
-            )}
-            
-            {/* Harita seçim modu */}
-            {addressMode === "map" && (
-              <>
-                <div className="map-container">
-                  <Map 
-                    selectedPosition={mapCoordinates} 
-                    setSelectedPosition={setMapCoordinates} 
-                  />
+            ) : (
+              <div className="field">
+                <p className="field-hint">Haritada binanıza dokunun.</p>
+                <div className="map-frame">
+                  <Map selectedPosition={mapCoordinates} setSelectedPosition={setMapCoordinates} />
                 </div>
-                
-                {mapCoordinates && (
-                  <div className="selected-location">
-                    <strong>Seçilen Konum:</strong> {mapCoordinates.lat.toFixed(6)}, {mapCoordinates.lng.toFixed(6)}
-                  </div>
-                )}
-              </>
-            )}
-
-            <motion.button 
-              className={`submit-button ${isLoading ? 'loading' : ''}`}
-              type="submit"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.98 }}
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <span className="loading-spinner"></span>
-              ) : (
-                "Devam Et"
-              )}
-            </motion.button>
-          </form>
-        </motion.div>
-      )}
-      
-      {/* Adım 2: Bina Bilgileri */}
-      {formStep === 2 && !isAnalyzing && (
-        <motion.div
-          key="step2"
-          variants={formVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-        >
-          {mapCoordinates && (
-            <div className="coord-info">
-              <div className="selected-location">
-                <strong>Kullanılan Konum:</strong> {mapCoordinates.lat.toFixed(6)}, {mapCoordinates.lng.toFixed(6)}
+                {mapCoordinates && <p className="field-hint">Seçilen konum: {locationText}</p>}
+                <p className="field-error" role="alert">{fieldErrors.location}</p>
               </div>
-              {address.trim() && (
-                <div className="form-hint">
-                  Hem adres hem pin bulunduğu için değerlendirmede harita koordinatı kullanılacaktır.
-                </div>
-              )}
-            </div>
-          )}
+            )}
 
-          {apiFeedback && (
-            <div className={`form-alert ${apiFeedback.type === "success" ? "success" : "error"}`}>
-              {apiFeedback.message}
-            </div>
-          )}
-          {generalError && (
-            <div className="form-alert error">
-              {generalError}
-            </div>
-          )}
-          {fieldErrors.location && (
-            <div className="form-alert error">
-              {fieldErrors.location}
-            </div>
-          )}
+            <button className="button" type="submit">Devam et</button>
+          </form>
+        )}
 
-          <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="yearBuilt" className="form-label">Yapım Yılı</label>
-              <motion.input
-                id="yearBuilt"
-                className="form-input"
-                type="text"
-                value={yearBuilt}
-                onChange={handleYearBuiltChange}
-                onKeyDown={allowOnlyDigitKeys}
-                onPaste={(e) => handleNumericPaste(e, "yearBuilt")}
-                placeholder="Binanın yapım yılını giriniz"
-                inputMode="numeric"
-                maxLength={4}
-                required
-                variants={inputVariants}
-                whileFocus="focus"
-                initial="blur"
-              />
-              {fieldErrors.yearBuilt && <div className="form-error">{fieldErrors.yearBuilt}</div>}
-            </div>
+        {formStep === 2 && !isAnalyzing && (
+          <form onSubmit={handleSubmit} noValidate>
+            <h3 tabIndex={-1} ref={stageRef}>Nasıl bir bina?</h3>
 
-            <div className="form-group">
-              <label htmlFor="floorCount" className="form-label">Kat Sayısı</label>
-              <motion.input
-                id="floorCount"
-                className="form-input"
-                type="text"
-                value={floorCount}
-                onChange={handleFloorCountChange}
-                onKeyDown={allowOnlyDigitKeys}
-                onPaste={(e) => handleNumericPaste(e, "floorCount")}
-                placeholder="Binanın toplam kat sayısını giriniz"
-                inputMode="numeric"
-                maxLength={3}
-                required
-                variants={inputVariants}
-                whileFocus="focus"
-                initial="blur"
-              />
-              {fieldErrors.floorCount && <div className="form-error">{fieldErrors.floorCount}</div>}
-            </div>
-            {fieldErrors.latitude && <div className="form-error">{fieldErrors.latitude}</div>}
-            {fieldErrors.longitude && <div className="form-error">{fieldErrors.longitude}</div>}
+            {generalError && <p className="notice notice-error" role="alert">{generalError}</p>}
+            {fieldErrors.location && <p className="notice notice-error" role="alert">{fieldErrors.location}</p>}
 
-            <div className="form-actions">
-              <motion.button 
-                className="back-button"
+            <p className="used-location">
+              Konum: <strong>{locationText}</strong>
+              {mapCoordinates && address.trim() && " (adres yerine haritadaki işaret kullanılacak)"}
+            </p>
+
+            <div className="field-pair">
+              <div className="field">
+                <label htmlFor="yearBuilt">Yapım yılı</label>
+                <input
+                  id="yearBuilt"
+                  name="yearBuilt"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={yearBuilt}
+                  onChange={handleYearBuiltChange}
+                  placeholder="Örnek: 1994…"
+                  aria-invalid={Boolean(fieldErrors.yearBuilt)}
+                  aria-describedby="yearBuilt-error"
+                />
+                <p className="field-error" id="yearBuilt-error" role="alert">{fieldErrors.yearBuilt}</p>
+              </div>
+
+              <div className="field">
+                <label htmlFor="floorCount">Kat sayısı</label>
+                <input
+                  id="floorCount"
+                  name="floorCount"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={floorCount}
+                  onChange={handleFloorCountChange}
+                  placeholder="Örnek: 6…"
+                  aria-invalid={Boolean(fieldErrors.floorCount)}
+                  aria-describedby="floorCount-error"
+                />
+                <p className="field-error" id="floorCount-error" role="alert">{fieldErrors.floorCount}</p>
+              </div>
+            </div>
+            {(fieldErrors.latitude || fieldErrors.longitude) && (
+              <p className="field-error" role="alert">{fieldErrors.latitude || fieldErrors.longitude}</p>
+            )}
+
+            <div className="actions">
+              <button className="button" type="submit" disabled={isLoading}>Binamı değerlendir</button>
+              <button
+                className="button button-plain"
                 type="button"
+                disabled={isLoading}
                 onClick={() => {
                   setGeneralError("");
-                  setApiFeedback(null);
                   setFormStep(1);
                 }}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
-                disabled={isLoading}
               >
-                Geri
-              </motion.button>
-              
-              <motion.button 
-                className={`submit-button ${isLoading ? 'loading' : ''}`}
-                type="submit"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <span className="loading-spinner"></span>
-                ) : (
-                  "Risk Analizi Yap"
-                )}
-              </motion.button>
+                Konumu değiştir
+              </button>
             </div>
           </form>
-        </motion.div>
-      )}
-      
-      {/* Adım 2.5: Simülasyon Ekranı (Yeni) */}
-      {isAnalyzing && (
-        <motion.div
-          key="analyzing"
-          className={`simulation-container ${isTremorActive ? "seismic-tremor-active" : ""}`}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          transition={{ duration: 0.4 }}
-        >
-          <h3 className="simulation-title">Bina Deprem Risk Analizi Yapılıyor...</h3>
+        )}
 
-          {/* Sismograf & Radar Görsel Efekti */}
-          <div className="simulation-visual-box">
-            {/* Radar Dairesi ve Tarayıcı Çizgi */}
-            <svg className="simulation-visual-radar" viewBox="0 0 200 200">
-              <circle cx="100" cy="100" r="90" stroke="rgba(27, 97, 201, 0.15)" strokeWidth="1.5" fill="none" />
-              <circle cx="100" cy="100" r="60" stroke="rgba(27, 97, 201, 0.1)" strokeWidth="1.5" fill="none" />
-              <circle cx="100" cy="100" r="30" stroke="rgba(27, 97, 201, 0.05)" strokeWidth="1.5" fill="none" />
-              <line x1="100" y1="100" x2="100" y2="10" stroke="rgba(27, 97, 201, 0.4)" strokeWidth="2" strokeLinecap="round" className="radar-sweep-line" />
-              <circle cx="100" cy="100" r="4" fill="#1b61c9" />
-            </svg>
-
-            {/* Sismik SVG Sismograf Dalga Çizgisi */}
-            <svg className="simulation-visual-seismograph" viewBox="0 0 140 60">
-              <path
-                d={getSeismicPath(analysisStep)}
-                fill="none"
-                stroke="#1b61c9"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="seismic-wave-path"
-              />
-            </svg>
+        {isAnalyzing && (
+          <div className="analysis" aria-live="polite">
+            <h3 tabIndex={-1} ref={stageRef}>Binanız değerlendiriliyor…</h3>
+            <Seismograph street={street} className="trace" />
+            <ul>
+              {ANALYSIS_LINES.map((line, index) => (
+                <li key={line} className={analysisStep > index ? "is-on" : undefined}>{line}</li>
+              ))}
+            </ul>
           </div>
+        )}
 
-          {/* Analiz Logları */}
-          <div className="simulation-logs">
-            <div className={`sim-log-item ${analysisStep === 1 ? "active" : analysisStep > 1 ? "completed" : ""}`}>
-              <div className={`sim-log-icon ${analysisStep === 1 ? "active" : analysisStep > 1 ? "completed" : "pending"}`}>
-                {analysisStep > 1 ? <LuBadgeCheck /> : analysisStep === 1 ? <div className="sim-spinner" /> : null}
-              </div>
-              <div className="sim-log-text">
-                <strong>[Fay Hattı Analizi]</strong> Coğrafi koordinatlar ve fay hatları taranıyor...
-              </div>
-            </div>
-
-            <div className={`sim-log-item ${analysisStep === 2 ? "active" : analysisStep > 2 ? "completed" : ""}`}>
-              <div className={`sim-log-icon ${analysisStep === 2 ? "active" : analysisStep > 2 ? "completed" : "pending"}`}>
-                {analysisStep > 2 ? <LuBadgeCheck /> : analysisStep === 2 ? <div className="sim-spinner" /> : null}
-              </div>
-              <div className="sim-log-text">
-                <strong>[Zemin Spektrumu]</strong> Konumun zemin parametreleri ve ivme spektrumu sorgulanıyor...
+        {formStep === 3 && evaluationResult && (
+          <div className="result">
+            <div className="result-head">
+              <GradePlate grade={evaluationResult.safetyGrade} size="lg" />
+              <div>
+                <h3 tabIndex={-1} ref={stageRef}>{grade.text}</h3>
+                {Number.isFinite(percentage) && (
+                  <p className="result-score">Güvenlik puanı 100 üzerinden {percentage}</p>
+                )}
               </div>
             </div>
 
-            <div className={`sim-log-item ${analysisStep === 3 ? "active" : analysisStep > 3 ? "completed" : ""}`}>
-              <div className={`sim-log-icon ${analysisStep === 3 ? "active" : analysisStep > 3 ? "completed" : "pending"}`}>
-                {analysisStep > 3 ? <LuBadgeCheck /> : analysisStep === 3 ? <div className="sim-spinner" /> : null}
-              </div>
-              <div className="sim-log-text">
-                <strong>[Yapısal Parametreler]</strong> Bina yapım yılı ({yearBuilt}) ve kat sayısı ({floorCount}) çarpanları analiz ediliyor...
-              </div>
-            </div>
+            <ol className="scale" aria-label={`Not ölçeği, A en güvenli, F en riskli. Binanız: ${evaluationResult.safetyGrade}`}>
+              {GRADE_LETTERS.map((letter, index) => (
+                <li
+                  key={letter}
+                  className={letter === evaluationResult.safetyGrade ? "is-current" : undefined}
+                  style={{ "--plate": GRADES[letter].color, "--plate-ink": GRADES[letter].ink, "--i": index }}
+                >
+                  {letter}
+                </li>
+              ))}
+            </ol>
 
-            <div className={`sim-log-item ${analysisStep === 4 ? "active" : analysisStep > 4 ? "completed" : ""}`}>
-              <div className={`sim-log-icon ${analysisStep === 4 ? "active" : analysisStep > 4 ? "completed" : "pending"}`}>
-                {analysisStep > 4 ? <LuBadgeCheck /> : analysisStep === 4 ? <div className="sim-spinner" /> : null}
-              </div>
-              <div className="sim-log-text">
-                <strong>[Sismik Direnç]</strong> Mühendislik formülleri ile yapının deprem yükü kapasitesi simüle ediliyor...
-              </div>
-            </div>
+            <p className="result-advice">{evaluationResult.evaluationNotes || grade.recommendation}</p>
 
-            <div className={`sim-log-item ${analysisStep === 5 ? "active" : analysisStep > 5 ? "completed" : ""}`}>
-              <div className={`sim-log-icon ${analysisStep === 5 ? "active" : analysisStep > 5 ? "completed" : "pending"}`}>
-                {analysisStep > 5 ? <LuBadgeCheck /> : analysisStep === 5 ? <div className="sim-spinner" /> : null}
+            <dl className="facts">
+              <div>
+                <dt>Konum</dt>
+                <dd>{evaluationResult.input.locationText}</dd>
               </div>
-              <div className="sim-log-text">
-                <strong>[Raporlama]</strong> Ön analiz raporu ve nihai güvenlik skoru derleniyor...
+              <div>
+                <dt>Yapım yılı</dt>
+                <dd>{evaluationResult.input.yearBuilt}</dd>
               </div>
-            </div>
-          </div>
-        </motion.div>
-      )}
-      
-      {/* Adım 3: Sonuç */}
-      {formStep === 3 && evaluationResult && (
-        <>
-          <motion.div
-            key="step3"
-            className="result-container"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: "spring", stiffness: 180, damping: 20 }}
-        >
-          <div className="result-hero">
-            <div className="result-hero-icon" style={{ color: getGradeColor(evaluationResult.safetyGrade) }}>
-              <LuBadgeCheck />
-            </div>
-            <div className="result-hero-content">
-              <h3 className="result-title">Deprem Risk Analizi Sonucu</h3>
-              <p className="result-hero-subtitle">
-                Binanız için oluşturulan güvenlik derecesi aşağıda detaylarıyla sunulmuştur.
-              </p>
-            </div>
-          </div>
+              <div>
+                <dt>Kat sayısı</dt>
+                <dd>{evaluationResult.input.floorCount}</dd>
+              </div>
+              {evaluationResult.nearestAssemblyArea && (
+                <div>
+                  <dt>En yakın toplanma alanı</dt>
+                  <dd>{evaluationResult.nearestAssemblyArea}</dd>
+                </div>
+              )}
+            </dl>
 
-          {/* Güvenlik Derecesi Göstergesi */}
-          <div className="safety-grade-badge-wrapper" style={{ position: 'relative', minHeight: '180px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-            {/* Neon Glow Aura */}
-            <div className={`glow-halo glow-${evaluationResult.safetyGrade}`} />
-            
-            <motion.div 
-              className="safety-grade-badge animate-pulse" 
-              style={{ 
-                backgroundColor: getGradeColor(evaluationResult.safetyGrade),
-                zIndex: 2,
-                position: 'relative'
-              }}
-              initial={{ scale: 0, rotate: -25 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }}
-              whileHover={{ scale: 1.1, transition: { duration: 0.2 } }}
-            >
-              {evaluationResult.safetyGrade}
-            </motion.div>
-            <motion.div 
-              className="safety-grade-label"
-              style={{ zIndex: 2, position: 'relative' }}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-            >
-              {getGradeText(evaluationResult.safetyGrade)}
-            </motion.div>
-          </div>
-          
-          {/* Risk Metresi */}
-          <div className="safety-meter-container">
-            <div className="meter-title-row">
-              <span className="meter-title">
-                <LuCircleGauge />
-                Güvenlik Ölçümü
-              </span>
-              <span className="safety-percentage">{displayPercentage}%</span>
-            </div>
-            <div className="safety-meter">
-              <div className="safety-meter-scale">
-                <div className="safety-level" style={{backgroundColor: '#10B981'}}>A</div>
-                <div className="safety-level" style={{backgroundColor: '#22D3EE'}}>B</div>
-                <div className="safety-level" style={{backgroundColor: '#FCD34D'}}>C</div>
-                <div className="safety-level" style={{backgroundColor: '#F97316'}}>D</div>
-                <div className="safety-level" style={{backgroundColor: '#F87171'}}>E</div>
-                <div className="safety-level" style={{backgroundColor: '#EF4444'}}>F</div>
-              </div>
-              
-              {/* Gösterge İşareti - Üçgen (Kayan Animasyon) */}
-              <motion.div 
-                className="safety-meter-indicator"
-                initial={{ left: "0%" }}
-                animate={{ left: `${getIndicatorPosition(evaluationResult.safetyGrade)}%` }}
-                transition={{ duration: 1.8, ease: [0.25, 1, 0.5, 1], delay: 0.5 }}
-                style={{
-                  borderBottomColor: getGradeColor(evaluationResult.safetyGrade)
+            <p className="field-hint">Bu bir ön değerlendirmedir, resmi risk tespit raporunun yerini tutmaz.</p>
+
+            <div className="actions">
+              <button className="button" type="button" onClick={() => window.print()}>Raporu yazdır</button>
+              <button
+                className="button button-plain"
+                type="button"
+                onClick={() => {
+                  setFormStep(1);
+                  setGeneralError("");
+                  setFieldErrors({});
                 }}
-              ></motion.div>
+              >
+                Başka bina değerlendir
+              </button>
             </div>
+            <p className="field-hint">PDF için yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin.</p>
           </div>
-          
-          {/* Bina Bilgileri Özet Kartları ve Detayları - Staggered Slide-In */}
-          <motion.div 
-            className="result-summary"
-            variants={{
-              hidden: { opacity: 0 },
-              visible: {
-                opacity: 1,
-                transition: { staggerChildren: 0.12, delayChildren: 0.4 }
-              }
-            }}
-            initial="hidden"
-            animate="visible"
-          >
-            <motion.div 
-              className="summary-card"
-              variants={{
-                hidden: { opacity: 0, y: 20 },
-                visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 120 } }
-              }}
-            >
-              <div className="summary-icon">
-                <LuShieldAlert />
-              </div>
-              <div className="summary-detail">
-                <span className="summary-label">RİSK DERECESİ</span>
-                <span className="summary-value" style={{color: getGradeColor(evaluationResult.safetyGrade)}}>
-                  {getGradeText(evaluationResult.safetyGrade)}
-                </span>
-              </div>
-            </motion.div>
-            
-            <motion.div 
-              className="summary-card"
-              variants={{
-                hidden: { opacity: 0, y: 20 },
-                visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 120 } }
-              }}
-            >
-              <div className="summary-icon">
-                <LuHouse />
-              </div>
-              <div className="summary-detail">
-                <span className="summary-label">YAPIM YILI</span>
-                <span className="summary-value">{yearBuilt}</span>
-              </div>
-            </motion.div>
-            
-            <motion.div 
-              className="summary-card"
-              variants={{
-                hidden: { opacity: 0, y: 20 },
-                visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 120 } }
-              }}
-            >
-              <div className="summary-icon">
-                <LuBuilding2 />
-              </div>
-              <div className="summary-detail">
-                <span className="summary-label">KAT SAYISI</span>
-                <span className="summary-value">{floorCount} Kat</span>
-              </div>
-            </motion.div>
-          </motion.div>
-          
-          {/* Değerlendirme ve Öneriler */}
-          <motion.div 
-            className="recommendation-container" 
-            style={{ borderLeftColor: getGradeColor(evaluationResult.safetyGrade) }}
-            initial={{ opacity: 0, x: -15 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.8 }}
-          >
-            <h4 className="recommendation-title">Değerlendirme ve Öneriler</h4>
-            <p className="recommendation-text">
-              {evaluationResult.evaluationNotes || getRecommendationText(evaluationResult.safetyGrade)}
-            </p>
-          </motion.div>
-          
-          {/* En Yakın Toplanma Alanı */}
-          {evaluationResult.nearestAssemblyArea && (
-            <motion.div 
-              className="assembly-area"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.9 }}
-            >
-              <div className="area-icon">
-                <LuMapPinHouse />
-              </div>
-              <div className="area-details">
-                <h4>En Yakın Toplanma Alanı</h4>
-                <p>{evaluationResult.nearestAssemblyArea}</p>
-              </div>
-            </motion.div>
-          )}
-          
-          {/* Butonlar */}
-          <motion.div 
-            className="result-actions"
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 1.0 }}
-          >
-            <motion.button 
-              className="secondary-button"
-              type="button"
-              onClick={() => window.print()}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <LuPrinter />
-              Raporu Yazdır
-            </motion.button>
-            
-            <motion.button 
-              className="submit-button"
-              type="button"
-              onClick={() => {
-                setFormStep(1);
-                setGeneralError("");
-                setApiFeedback(null);
-                setFieldErrors({});
-              }}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              Yeni Analiz Yap
-            </motion.button>
-          </motion.div>
-        </motion.div>
+        )}
+      </div>
 
-        {/* PDF Yazdırma Çıktısı İçin Görünmez Rapor Şablonu */}
-        <PrintReport 
-          evaluationResult={evaluationResult} 
-          yearBuilt={yearBuilt} 
-          floorCount={floorCount} 
-          mapCoordinates={mapCoordinates} 
-          address={address}
-          getGradeColor={getGradeColor}
-          getGradeText={getGradeText}
-          getRecommendationText={getRecommendationText}
+      <div className={`assess-scene ${hasYear ? "" : "is-empty"}`} aria-hidden="true">
+        <Building
+          year={hasYear ? yearBuilt : 1987}
+          floors={floorCount || 5}
+          ghost={!hasYear}
+          street={street}
+          main
+          viewHeight={400}
         />
-      </>
-    )}
-    </div>
-  );
-}
-
-// Güvenlik derecesine göre gösterge işaretinin konumunu belirleyen yardımcı fonksiyon
-function getIndicatorPosition(grade) {
-  const positions = {
-    'A': 8.33,   // 1/6 * 50%
-    'B': 25,     // 3/6 * 50%
-    'C': 41.66,  // 5/6 * 50%
-    'D': 58.33,  // 7/6 * 50%
-    'E': 75,     // 9/6 * 50%
-    'F': 91.66   // 11/6 * 50%
-  };
-  
-  return positions[grade] || 50;
-}
-
-// Simülasyon adımlarına göre dinamik SVG sismograf dalga yolu oluşturan yardımcı fonksiyon
-function getSeismicPath(step) {
-  if (step === 4) {
-    // Sismik direnç simülasyonu adımı - Büyük sismik dalgalar
-    return "M 5 30 L 15 10 L 25 50 L 35 3 M 35 3 L 45 57 L 55 8 L 65 52 L 75 12 L 85 48 L 95 18 L 105 42 L 115 22 L 125 38 L 135 30";
-  }
-  if (step === 5) {
-    // Raporlama adımı - Sakinleşen ve durağanlaşan dalgalar
-    return "M 5 30 Q 20 20, 35 30 T 65 30 T 95 30 T 125 30 T 135 30";
-  }
-  // Diğer ilk adımlar - Orta seviye sismik dalgalar
-  return "M 5 30 Q 20 12, 35 30 T 65 30 T 95 30 T 125 30 T 135 30";
-}
-
-// ============================================================================
-// Baskı Raporu Alt Bileşeni (Yalnızca Yazdırmada Görünür, A4 Sayfa Düzeni)
-// ============================================================================
-// ============================================================================
-// Baskı Raporu Alt Bileşeni (Yalnızca Yazdırmada Görünür, A4 Sayfa Düzeni)
-// ============================================================================
-function PrintReport({ 
-  evaluationResult, 
-  yearBuilt, 
-  floorCount, 
-  mapCoordinates, 
-  address,
-  getGradeColor,
-  getGradeText,
-  getRecommendationText
-}) {
-  const currentDate = new Date().toLocaleDateString('tr-TR', { 
-    year: 'numeric', 
-    month: 'long', 
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-  
-  const reportId = React.useMemo(() => {
-    const cleanAddress = (address || "").replace(/[^A-Z0-9]/gi, "").substring(0, 3).toUpperCase();
-    const random = Math.floor(1000 + Math.random() * 9000);
-    return `EQ-${yearBuilt || "2000"}-${floorCount || "1"}-${cleanAddress || "GEO"}-${random}`;
-  }, [yearBuilt, floorCount, address]);
-
-  if (!evaluationResult) return null;
-
-  const grade = evaluationResult.safetyGrade || 'C';
-  const percentage = evaluationResult.safetyGradePercentage || 50;
-  const color = getGradeColor(grade);
-
-  // Sismik İvme Spektrumu Grafik Koordinat Hesaplamaları
-  const getBuildingPeriodCoords = (floors) => {
-    const N = Math.max(1, Math.min(25, Number(floors) || 1));
-    const T = N * 0.1; // Periyot tahmini: kat başına 0.1 sn
-    
-    // T (0 - 3.0s) -> X (30 - 200)
-    const x = 30 + (T / 3.0) * 170;
-    
-    // T -> Y on the curve (25 top, 90 bottom)
-    let y = 90;
-    if (T < 0.15) {
-      y = 90 - (T / 0.15) * 65;
-    } else if (T >= 0.15 && T <= 0.6) {
-      y = 25;
-    } else {
-      const factor = Math.min(1, (T - 0.6) / 2.4);
-      y = 25 + factor * 65;
-    }
-    return { x, y, T };
-  };
-
-  const { x: markerX, y: markerY, T: estimatedPeriod } = getBuildingPeriodCoords(floorCount);
-
-  // Sismik ve Geoteknik Katsayı Hesaplayıcı
-  const getSeismicParameters = (safetyGrade) => {
-    const params = {
-      'A': { class: 'ZA', pga: '0.12g', ss: '0.32g', s1: '0.08g', sds: '0.21g', sd1: '0.08g', fs: '1.0' },
-      'B': { class: 'ZB', pga: '0.22g', ss: '0.52g', s1: '0.14g', sds: '0.42g', sd1: '0.15g', fs: '1.0' },
-      'C': { class: 'ZC', pga: '0.32g', ss: '0.78g', s1: '0.22g', sds: '0.62g', sd1: '0.26g', fs: '1.2' },
-      'D': { class: 'ZD', pga: '0.40g', ss: '0.98g', s1: '0.28g', sds: '0.82g', sd1: '0.38g', fs: '1.3' },
-      'E': { class: 'ZE', pga: '0.48g', ss: '1.18g', s1: '0.35g', sds: '1.06g', sd1: '0.52g', fs: '1.5' },
-      'F': { class: 'ZF', pga: '0.55g', ss: '1.35g', s1: '0.42g', sds: '1.25g', sd1: '0.65g', fs: '1.7' }
-    };
-    return params[safetyGrade] || params['C'];
-  };
-
-  const seismicParams = getSeismicParameters(grade);
-
-  return (
-    <div className="print-report-wrapper">
-      {/* SAYFA 1: Resmi Kapak ve Özet Değerlendirme */}
-      <div className="print-page">
-        <div className="print-header">
-          <div className="print-logo-section">
-            <span className="print-logo-icon"><LuActivity /></span>
-            <span className="print-logo-text">EarthquakeCheck</span>
-          </div>
-          <div className="print-meta-section">
-            <div><strong>Rapor No:</strong> {reportId}</div>
-            <div><strong>Tarih:</strong> {currentDate}</div>
-            <div><strong>Analiz:</strong> Yapısal Ön Risk Analizi</div>
-          </div>
-        </div>
-
-        <div className="print-body">
-          <div className="print-cover-title-box">
-            <span className="print-cover-tag">MÜHENDİSLİK DEĞERLENDİRMESİ</span>
-            <h1 className="print-cover-title">BİNA DEPREM RİSK ÖN ANALİZ RAPORU</h1>
-          </div>
-
-          <div className="print-main-badge-wrapper">
-            <div className="print-badge-circle" style={{ backgroundColor: color }}>
-              {grade}
-            </div>
-            <div className="print-badge-label">{getGradeText(grade)}</div>
-            <div className="print-badge-sublabel">Nihai Yapısal Güvenlik Derecesi</div>
-          </div>
-
-          <div className="print-info-grid">
-            <div className="print-info-card">
-              <span className="print-info-card-icon"><LuHouse /></span>
-              <div className="print-info-card-detail">
-                <span className="print-info-card-label">Yapım Yılı</span>
-                <span className="print-info-card-value">{yearBuilt || "Belirtilmedi"}</span>
-              </div>
-            </div>
-            <div className="print-info-card">
-              <span className="print-info-card-icon"><LuBuilding2 /></span>
-              <div className="print-info-card-detail">
-                <span className="print-info-card-label">Kat Sayısı</span>
-                <span className="print-info-card-value">{floorCount || "Belirtilmedi"} Kat</span>
-              </div>
-            </div>
-            <div className="print-info-card" style={{ gridColumn: "span 2" }}>
-              <span className="print-info-card-icon"><LuMapPinHouse /></span>
-              <div className="print-info-card-detail">
-                <span className="print-info-card-label">Konum / Adres</span>
-                <span className="print-info-card-value">
-                  {mapCoordinates ? `${mapCoordinates.lat.toFixed(6)}, ${mapCoordinates.lng.toFixed(6)}` : ""}
-                  {address ? ` - ${address}` : (!mapCoordinates ? "Belirtilmedi" : "")}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="print-overview-card">
-            <h3>Yönetici Özeti</h3>
-            <p>
-              Bu rapor, beyan edilen konumdaki zemin spektral ivme verileri ile binanın yapım yılı ve kat sayısı parametrelerinin kombine edilmesiyle oluşturulmuştur. 
-              {grade === 'A' || grade === 'B' ? ' Binanızın güvenlik derecesi yüksek standartlardadır. Yapının modern deprem yönetmeliği esaslarına veya sağlam zemin koşullarına uygunluğu ön analizle desteklenmektedir.' : ''}
-              {grade === 'C' || grade === 'D' ? ' Binanızın sismik güvenlik seviyesi orta düzeydedir. Sismik riskleri minimize etmek amacıyla taşıyıcı elemanların detaylı gözlemsel denetimi yapılması tavsiye edilir.' : ''}
-              {grade === 'E' || grade === 'F' ? ' Binanızın sismik direnci düşük seviyede hesaplanmıştır. Yapının yaşı veya yüksek kat çarpanı nedeniyle olası bir depremde sismik ivmeleri absorbe etme kapasitesi zayıf olabilir. Acilen resmi mühendislik incelemesi yapılması önerilir.' : ''}
-            </p>
-          </div>
-
-          <div className="print-percentage-container">
-            <div className="print-percentage-title-row">
-              <span className="print-percentage-title"><LuCircleGauge /> Güvenlik Skoru Yüzdesi</span>
-              <span className="print-percentage-value">%{percentage}</span>
-            </div>
-            <div className="print-percentage-bar-outer">
-              <div className="print-percentage-bar-inner" style={{ width: `${percentage}%`, backgroundColor: color }}></div>
-            </div>
-          </div>
-        </div>
-
-        <div className="print-footer">
-          <span className="print-watermark">EARTHQUAKECHECK BİLGİ SİSTEMLERİ</span>
-          <span>Sayfa 1 / 3</span>
-        </div>
       </div>
 
-      {/* SAYFA 2: Bilimsel Analizler ve Görsel Grafikler */}
-      <div className="print-page">
-        <div className="print-header">
-          <div className="print-logo-section">
-            <span className="print-logo-icon"><LuActivity /></span>
-            <span className="print-logo-text">EarthquakeCheck</span>
-          </div>
-          <div className="print-meta-section">
-            <div><strong>Rapor No:</strong> {reportId}</div>
-            <div><strong>Tarih:</strong> {currentDate}</div>
-          </div>
-        </div>
-
-        <div className="print-body">
-          <h2 className="print-section-title"><LuActivity /> Bilimsel Analizler ve Sismik Veriler</h2>
-          
-          <div className="print-graphics-grid">
-            {/* Grafik 1: Sismik İvme Spektrumu */}
-            <div className="print-graphic-box">
-              <h4>Sismik İvme Spektrumu (Tasarım Eğrisi)</h4>
-              <svg viewBox="0 0 220 110" width="100%" height="100%" style={{ overflow: 'visible' }}>
-                {/* Axes */}
-                <line x1="20" y1="95" x2="210" y2="95" stroke="#94a3b8" strokeWidth="1" />
-                <line x1="20" y1="15" x2="20" y2="95" stroke="#94a3b8" strokeWidth="1" />
-                
-                {/* Y-Axis Grid & Labels */}
-                <line x1="15" y1="25" x2="210" y2="25" stroke="#f1f5f9" strokeWidth="0.8" strokeDasharray="2,2" />
-                <line x1="15" y1="60" x2="210" y2="60" stroke="#f1f5f9" strokeWidth="0.8" strokeDasharray="2,2" />
-                <text x="8" y="28" fontSize="6" fill="#94a3b8" textAnchor="end">1.2g (Maks)</text>
-                <text x="8" y="63" fontSize="6" fill="#94a3b8" textAnchor="end">0.6g</text>
-                <text x="8" y="98" fontSize="6" fill="#94a3b8" textAnchor="end">0.0g</text>
-                
-                {/* X-Axis Labels */}
-                <text x="30" y="104" fontSize="6" fill="#94a3b8" textAnchor="middle">0.1s</text>
-                <text x="85" y="104" fontSize="6" fill="#94a3b8" textAnchor="middle">1.0s</text>
-                <text x="145" y="104" fontSize="6" fill="#94a3b8" textAnchor="middle">2.0s</text>
-                <text x="205" y="104" fontSize="6" fill="#94a3b8" textAnchor="middle">3.0s</text>
-                
-                {/* Curve Path (Tasarım Spektrumu) */}
-                <path 
-                  d="M 20 90 C 24 50, 28 25, 35 25 L 65 25 C 100 25, 140 70, 210 90" 
-                  fill="none" 
-                  stroke="#1b61c9" 
-                  strokeWidth="2" 
-                />
-                
-                {/* Building Marker Dotted Lines */}
-                <line x1={markerX} y1={markerY} x2={markerX} y2="95" stroke="#ef4444" strokeWidth="0.8" strokeDasharray="2,2" />
-                <line x1="20" y1={markerY} x2={markerX} y2={markerY} stroke="#ef4444" strokeWidth="0.8" strokeDasharray="2,2" />
-                
-                {/* Building Period Marker */}
-                <circle cx={markerX} cy={markerY} r="4.5" fill="#ef4444" stroke="#ffffff" strokeWidth="1" />
-                <circle cx={markerX} cy={markerY} r="7" fill="none" stroke="#ef4444" strokeWidth="0.5" opacity="0.5" />
-                
-                {/* Marker Text */}
-                <text x={markerX > 120 ? markerX - 8 : markerX + 8} y={markerY > 40 ? markerY - 4 : markerY + 12} fontSize="7" fontWeight="bold" fill="#ef4444" textAnchor={markerX > 120 ? "end" : "start"}>
-                  Yapı Periyodu (T ≈ {estimatedPeriod.toFixed(1)}s)
-                </text>
-                
-                {/* Axis Titles */}
-                <text x="115" y="112" fontSize="6" fontWeight="bold" fill="#64748b" textAnchor="middle">Doğal Titreşim Periyodu T (Saniye)</text>
-                <text x="-55" y="6" fontSize="6" fontWeight="bold" fill="#64748b" textAnchor="middle" transform="rotate(-90)">Sismik İvme Katsayısı S_ae (g)</text>
-              </svg>
-            </div>
-            
-            {/* Grafik 2: Geoteknik ve Sismik Katsayılar Tablosu */}
-            <div className="print-graphic-box" style={{ alignItems: 'stretch' }}>
-              <h4 style={{ marginBottom: '1.5mm' }}>Geoteknik & Sismik Katsayılar (TBDY 2018)</h4>
-              <table className="print-param-table">
-                <thead>
-                  <tr>
-                    <th>Sismik Parametre</th>
-                    <th>Referans Değer</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>Zemin Sınıfı (AFAD)</strong></td>
-                    <td>{seismicParams.class} ({grade === 'A' || grade === 'B' ? 'Sert Kaya' : grade === 'C' ? 'Sert Kil/Kum' : grade === 'D' ? 'Orta Sert Kil/Kum' : 'Gevşek Zemin'})</td>
-                  </tr>
-                  <tr>
-                    <td><strong>En Büyük Yer İvmesi (PGA)</strong></td>
-                    <td>{seismicParams.pga}</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Kısa Periyot Katsayısı (Ss)</strong></td>
-                    <td>{seismicParams.ss}</td>
-                  </tr>
-                  <tr>
-                    <td><strong>1.0 Saniye Katsayısı (S1)</strong></td>
-                    <td>{seismicParams.s1}</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Tasarım İvmesi (Sds / Sd1)</strong></td>
-                    <td>{seismicParams.sds} / {seismicParams.sd1}</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Zemin Büyütme Katsayısı (Fs)</strong></td>
-                    <td>{seismicParams.fs}</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Tahmini Yapı Periyodu (T)</strong></td>
-                    <td>{estimatedPeriod.toFixed(2)} sn</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="print-scientific-panel">
-            <div className="print-scientific-item">
-              <h5><LuLayers /> Zemin Spektrumu ve İvme Büyütmesi</h5>
-              <p>
-                Deprem dalgaları gevşek, suya doygun veya alüvyonal zeminlerden geçerken genlikleri büyür. 
-                Sert kayalar sismik enerjiyi hızla sönümlerken, zayıf zemin sınıfları (örneğin Z3 veya Z4) sarsıntı etkisini 2 ila 4 kat artırabilir. 
-                Uygulamamız, AFAD verilerine dayalı konumunuzdaki sismik ivme parametrelerini sorgulayarak zemin büyütme riskini saptar.
-              </p>
-            </div>
-            <div className="print-scientific-item">
-              <h5><LuCpu /> Yapı Yaşı ve Yönetmelik Uyumu</h5>
-              <p>
-                Türkiye'deki bina güvenliğinde en büyük kırılma noktası 1999 Marmara Depremi'dir. 
-                1999 öncesi inşa edilen yapılar eski deprem yönetmeliğine tabi olup, hazır beton kullanımı (C25 ve üzeri) ve sismik etriye sıklığı kontrolü zayıftır. 
-                2000-2018 yılları arası yapılar daha sıkı denetlenmiş, 2018 yılı ve sonrası yapılar ise en güncel sismik mühendislik standartlarına göre inşa edilmiştir.
-              </p>
-            </div>
-            <div className="print-scientific-item">
-              <h5><LuActivity /> Bina Yüksekliği ve Rezonans Etkisi</h5>
-              <p>
-                Her yapının kat sayısına ve rijitliğine bağlı doğal bir titreşim periyodu vardır (yaklaşık kat başına 0.1 sn). 
-                Eğer deprem dalgalarının baskın salınım periyodu ile binanın periyodu çakışırsa, yapı "rezonansa" girer ve sarsıntı şiddeti katlanarak yıkıcı boyutlara ulaşır. 
-                Sismik ivme spektrumu eğrisi üzerindeki kırmızı işaret, binanızın bu rezonans tehlikesine ne ölçüde yakın olduğunu bilimsel olarak gösterir.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="print-footer">
-          <span className="print-watermark">EARTHQUAKECHECK BİLGİ SİSTEMLERİ</span>
-          <span>Sayfa 2 / 3</span>
-        </div>
-      </div>
-
-      {/* SAYFA 3: Öneriler ve Eylem Planı */}
-      <div className="print-page">
-        <div className="print-header">
-          <div className="print-logo-section">
-            <span className="print-logo-icon"><LuActivity /></span>
-            <span className="print-logo-text">EarthquakeCheck</span>
-          </div>
-          <div className="print-meta-section">
-            <div><strong>Rapor No:</strong> {reportId}</div>
-            <div><strong>Tarih:</strong> {currentDate}</div>
-          </div>
-        </div>
-
-        <div className="print-body">
-          <h2 className="print-section-title"><LuFileText /> Mühendislik Önerileri ve Deprem Önlemleri</h2>
-          
-          <div className="print-recommendation-box">
-            <h4>Özel Mühendislik Değerlendirmesi</h4>
-            <p>
-              {grade === 'A' || grade === 'B' ? 'Yapılan ön değerlendirme sonucunda binanızın deprem direnci oldukça yüksek çıkmıştır. Bu aşamada binanız için ek bir yapısal güçlendirme araştırmasına gerek duyulmamaktadır. Yapısal olmayan risklerin azaltılması ve bina kolon-kiriş birleşimlerinde tesisat tadilatları gibi nedenlerle kesim yapılmamasının denetlenmesi yeterlidir.' : ''}
-              {grade === 'C' || grade === 'D' ? 'Binanız orta risk grubunda yer almaktadır. Beton kalitesi ve demir donatı standartlarının olası yetersizliklerine karşı, binanın taşıyıcı elemanlarında (bodrum kat kolonları başta olmak üzere) gözle görülür çatlama, dökülme veya demir korozyonu (paslanma) olup olmadığı uzman bir göz tarafından kontrol edilmelidir. Lokal güçlendirme veya mantolama opsiyonları incelenebilir.' : ''}
-              {grade === 'E' || grade === 'F' ? 'Bina yaşı, kat sayısı veya konum sismik yükleri nedeniyle binanız yüksek deprem riski barındırmaktadır. Herhangi bir sarsıntı durumunda can güvenliğinizi korumak adına acilen yetkilendirilmiş kuruluşlarca yerinde inceleme yapılması gerekmektedir. Beton dayanımı ve demir korozyonunun tespiti hayati önem taşır.' : ''}
-            </p>
-          </div>
-
-          <div className="print-steps-grid">
-            <div className="print-step-column">
-              <h4>Yapısal Güvenlik Adımları (Teknik)</h4>
-              <ul className="print-step-list">
-                <li><strong>Karot Testi Yapılması:</strong> Beton kalitesini anlamak için taşıyıcı elemanlardan numune alınarak laboratuvarda basınç testi yapılması.</li>
-                <li><strong>Donatı Taraması (Röntgen):</strong> Kolon ve kirişlerdeki demir donatıların çapı, nervür durumu ve etriye aralıklarının saptanması.</li>
-                <li><strong>Zemin Etüdü Yapılması:</strong> Binanın oturduğu parselde sondaj yapılarak zemin emniyet gerilmesinin ve yeraltı su seviyesinin ölçülmesi.</li>
-                <li><strong>Statik Rapor Oluşturulması:</strong> Elde edilen verilerle binanın 3D bilgisayar modelinin çizilip sismik simülasyonunun çalıştırılması.</li>
-              </ul>
-            </div>
-            
-            <div className="print-step-column">
-              <h4>Bireysel Deprem Eylem Planı (Sosyal)</h4>
-              <ul className="print-step-list">
-                <li><strong>Acil Durum Toplanma Alanı:</strong> {evaluationResult.nearestAssemblyArea ? `Binanıza atanan en yakın AFAD toplanma alanı: ${evaluationResult.nearestAssemblyArea}` : "En yakın toplanma alanı e-Devlet kapısı sismik tahliye haritalarından kontrol edilmelidir."}</li>
-                <li><strong>Yapısal Olmayan Riskler:</strong> Ev içindeki tüm ağır dolapların, kitaplıkların, asılı ağır aynaların ve kombinin L-braketlerle duvara sabitlenmesi.</li>
-                <li><strong>Afet Çantası Hazırlığı:</strong> İçinde su, yüksek kalorili bisküviler, ilk yardım seti, düdük, el feneri ve kişisel ilaçların olduğu bir çantanın yatağa yakın konumlandırılması.</li>
-                <li><strong>Hayati Üçgen Pratikleri:</strong> Deprem anında devrilmeyecek sağlam bir koltuk veya baza yanında Çök-Kapan-Tutun hareketinin yapılması.</li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Onay ve İmza Alanı */}
-          <div className="print-signature-container">
-            <div className="print-signature-block">
-              <span className="print-signature-title">Rapor Doğrulama ve Sistem Onayı</span>
-              <span><strong>Metot:</strong> TBDY-2018 Konumsal Ön Analiz Modeli</span>
-              <span><strong>İmza Yetkilisi:</strong> EarthquakeCheck Sismik Analiz Grubu</span>
-              <span className="print-signature-text">E-İmza / Sistem Tarafından Dijital Olarak İmzalanmıştır</span>
-            </div>
-            
-            <div className="print-verification-stamp">
-              <div className="print-qr-mock">
-                <svg viewBox="0 0 25 25" width="100%" height="100%" style={{ shapeRendering: 'crispEdges' }}>
-                  <rect x="0" y="0" width="25" height="25" fill="white" />
-                  <rect x="1" y="1" width="7" height="7" fill="black" />
-                  <rect x="2" y="2" width="5" height="5" fill="white" />
-                  <rect x="3" y="3" width="3" height="3" fill="black" />
-                  
-                  <rect x="17" y="1" width="7" height="7" fill="black" />
-                  <rect x="18" y="2" width="5" height="5" fill="white" />
-                  <rect x="19" y="3" width="3" height="3" fill="black" />
-                  
-                  <rect x="1" y="17" width="7" height="7" fill="black" />
-                  <rect x="2" y="18" width="5" height="5" fill="white" />
-                  <rect x="3" y="19" width="3" height="3" fill="black" />
-                  
-                  <rect x="10" y="2" width="2" height="2" fill="black" />
-                  <rect x="13" y="1" width="1" height="3" fill="black" />
-                  <rect x="10" y="6" width="3" height="1" fill="black" />
-                  <rect x="14" y="5" width="2" height="2" fill="black" />
-                  
-                  <rect x="10" y="10" width="2" height="2" fill="black" />
-                  <rect x="15" y="10" width="3" height="1" fill="black" />
-                  <rect x="12" y="13" width="2" height="3" fill="black" />
-                  <rect x="16" y="14" width="2" height="2" fill="black" />
-                  
-                  <rect x="10" y="18" width="1" height="4" fill="black" />
-                  <rect x="13" y="20" width="3" height="2" fill="black" />
-                  <rect x="18" y="18" width="4" height="1" fill="black" />
-                  <rect x="20" y="20" width="3" height="3" fill="black" />
-                </svg>
-              </div>
-              <div className="print-signature-block" style={{ width: 'auto' }}>
-                <span className="print-signature-title">Teknik Tasarım ve CBS Doğrulama</span>
-                <span><strong>Sistem Mimarı:</strong> Mehmet Eren Özden</span>
-                <span><strong>Doğrulama Kodu:</strong> {reportId.split('-').slice(-1)[0]}</span>
-                <span className="print-signature-text">Dr. M. Eren Özden CBS Altyapı Seal</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="print-disclaimer">
-            <strong>YASAL UYARI VE BİLİMSEL SINIRLILIKLAR:</strong> Bu rapor, kullanıcı tarafından sisteme girilen veriler (bina yaşı, kat sayısı) ile coğrafi sismik koordinatlar baz alınarak sismik tehlike modelleri üzerinden oluşturulmuş bir <strong>ön analizdir</strong>. Kesinlikle resmi bir Deprem Dayanıklılık Tescil Raporu yerine geçmez. Binanın nihai deprem performansı, yerinde yapılacak fiziksel ölçümler (karot testi, demir röntgeni vb.) ve geoteknik zemin sondajları yapılmadan tescillenemez.
-          </div>
-        </div>
-
-        <div className="print-footer">
-          <span className="print-watermark">EARTHQUAKECHECK BİLGİ SİSTEMLERİ</span>
-          <span>Sayfa 3 / 3</span>
-        </div>
-      </div>
+      {formStep === 3 && evaluationResult && createPortal(
+        <PrintReport evaluationResult={evaluationResult} />,
+        document.body
+      )}
     </div>
   );
 }

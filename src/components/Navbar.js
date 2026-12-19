@@ -1,72 +1,49 @@
-import React, { useState, useEffect } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { LuMenu, LuX } from 'react-icons/lu';
+import React, { useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { LuMenu, LuX } from "react-icons/lu";
+
+const LINKS = [
+  { to: "/", label: "Ana sayfa", end: true },
+  { to: "/nasil-calisir", label: "Nasıl çalışır" },
+  { to: "/hakkimizda", label: "Hakkımızda" },
+  { to: "/iletisim", label: "İletişim" }
+];
 
 function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 50) {
-        setScrolled(true);
-      } else {
-        setScrolled(false);
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
-
-  useEffect(() => {
-    // Sayfa değiştiğinde menüyü kapat
     setMenuOpen(false);
   }, [location]);
 
-  const toggleMenu = () => {
-    setMenuOpen(!menuOpen);
-  };
-
   return (
-    <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
-      <div className="nav-container">
-        <Link to="/" className="app-title" aria-label="EarthquakeCheck ana sayfa">
-          <img src="/logo.svg" alt="EarthquakeCheck logo" className="app-logo" />
-          <span className="brand-text">
-            Earthquake<span className="brand-text-accent">Check</span>
-          </span>
+    <header className="site-header">
+      <div className="wrap site-header-inner">
+        <Link to="/" className="brand" translate="no">
+          <img src="/logo.svg" alt="" width="36" height="36" />
+          EarthquakeCheck
         </Link>
-        
-        <button className="mobile-menu-btn" onClick={toggleMenu}>
-          {menuOpen ? (
-            <LuX />
-          ) : (
-            <LuMenu />
-          )}
+
+        <button
+          type="button"
+          className="menu-button"
+          aria-expanded={menuOpen}
+          aria-controls="site-nav"
+          aria-label={menuOpen ? "Menüyü kapat" : "Menüyü aç"}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? <LuX aria-hidden="true" /> : <LuMenu aria-hidden="true" />}
         </button>
-        
-        <div className={`nav-links ${menuOpen ? 'open' : ''}`}>
-          <NavLink to="/" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'} end>
-            Ana Sayfa
-          </NavLink>
-          <NavLink to="/nasil-calisir" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
-            Nasıl Çalışır
-          </NavLink>
-          <NavLink to="/hakkimizda" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
-            Hakkımızda
-          </NavLink>
-          <NavLink to="/iletisim" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
-            İletişim
-          </NavLink>
-        </div>
+
+        <nav id="site-nav" className={menuOpen ? "is-open" : undefined} aria-label="Ana menü">
+          {LINKS.map(({ to, label, end }) => (
+            <NavLink key={to} to={to} end={end}>{label}</NavLink>
+          ))}
+        </nav>
       </div>
-    </nav>
+    </header>
   );
 }
 
-export default Navbar; 
+export default Navbar;

@@ -55,89 +55,71 @@ function AdminMessages() {
   };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <h1 className="page-title">Admin Mesaj Paneli</h1>
-        <p className="page-subtitle">İletişim formundan gelen mesajları görüntüleyin</p>
-      </div>
+    <section className="wrap admin">
+      <h1>Gelen mesajlar</h1>
 
-      <div className="contact-form-container" style={{ maxWidth: "960px", margin: "0 auto" }}>
-        <form onSubmit={handleTokenSubmit} className="contact-form" style={{ marginBottom: "1.5rem" }}>
-          <div className="form-group">
-            <label htmlFor="adminToken">X-Admin-Token</label>
-            <input
-              id="adminToken"
-              type="password"
-              value={adminToken}
-              onChange={(e) => setAdminToken(e.target.value)}
-              placeholder="Admin token girin"
-              autoComplete="off"
-            />
-          </div>
-          <button type="submit" className="submit-button" disabled={loading}>
-            {loading ? "Yükleniyor..." : "Mesajları Getir"}
-          </button>
-        </form>
+      <form onSubmit={handleTokenSubmit} className="admin-login">
+        <div className="field">
+          <label htmlFor="adminToken">X-Admin-Token</label>
+          <input
+            id="adminToken"
+            type="password"
+            value={adminToken}
+            onChange={(e) => setAdminToken(e.target.value)}
+            autoComplete="off"
+          />
+        </div>
+        <button type="submit" className="button" disabled={loading}>
+          {loading ? "Yükleniyor…" : "Mesajları getir"}
+        </button>
+      </form>
 
-        {error && <div className="form-alert error">{error}</div>}
+      {error && <p className="notice notice-error" role="alert">{error}</p>}
 
-        {messages.length > 0 && (
-          <div className="space-y-4">
+      {messages.length > 0 && (
+        <>
+          <ul className="admin-list">
             {messages.map((message) => (
-              <div key={message.id} className="contact-block" style={{ alignItems: "flex-start" }}>
-                <div className="contact-text" style={{ width: "100%" }}>
-                  <h3>
-                    {message.fullName} · {message.email}
-                  </h3>
-                  <p>
-                    <strong>Konu:</strong> {message.subject}
-                  </p>
-                  <p>{message.message}</p>
-                  <p style={{ fontSize: "0.85rem", opacity: 0.8 }}>
-                    Durum: {message.status} · {message.createdAt}
-                  </p>
-                  {message.status === "UNREAD" && (
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      onClick={() => handleMarkAsRead(message.id)}
-                    >
-                      Okundu İşaretle
-                    </button>
-                  )}
-                </div>
-              </div>
+              <li key={message.id} className={message.status === "UNREAD" ? "is-unread" : undefined}>
+                <h2>{message.subject}</h2>
+                <p>{message.fullName}, <a href={`mailto:${message.email}`}>{message.email}</a></p>
+                <p className="admin-body">{message.message}</p>
+                <p className="field-hint">
+                  {message.status === "UNREAD" ? "Okunmadı" : "Okundu"}, {message.createdAt}
+                </p>
+                {message.status === "UNREAD" && (
+                  <button type="button" className="button button-plain" onClick={() => handleMarkAsRead(message.id)}>
+                    Okundu işaretle
+                  </button>
+                )}
+              </li>
             ))}
+          </ul>
 
-            <div className="form-actions">
-              <button
-                type="button"
-                className="back-button"
-                disabled={page <= 0 || loading}
-                onClick={() => setPage((current) => Math.max(0, current - 1))}
-              >
-                Önceki
-              </button>
-              <span>
-                Sayfa {page + 1} / {Math.max(totalPages, 1)}
-              </span>
-              <button
-                type="button"
-                className="submit-button"
-                disabled={page + 1 >= totalPages || loading}
-                onClick={() => setPage((current) => current + 1)}
-              >
-                Sonraki
-              </button>
-            </div>
+          <div className="actions">
+            <button
+              type="button"
+              className="button button-plain"
+              disabled={page <= 0 || loading}
+              onClick={() => setPage((current) => Math.max(0, current - 1))}
+            >
+              Önceki
+            </button>
+            <span>Sayfa {page + 1} / {Math.max(totalPages, 1)}</span>
+            <button
+              type="button"
+              className="button button-plain"
+              disabled={page + 1 >= totalPages || loading}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              Sonraki
+            </button>
           </div>
-        )}
+        </>
+      )}
 
-        {!loading && adminToken && messages.length === 0 && !error && (
-          <p>Gösterilecek mesaj bulunamadı.</p>
-        )}
-      </div>
-    </div>
+      {!loading && adminToken && messages.length === 0 && !error && <p>Gösterilecek mesaj yok.</p>}
+    </section>
   );
 }
 

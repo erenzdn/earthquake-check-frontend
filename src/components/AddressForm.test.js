@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import AddressForm from "./AddressForm";
 import { fetchEvaluation } from "../Api";
 
@@ -9,29 +9,10 @@ jest.mock("../Api", () => ({
 
 jest.mock("./Map", () => () => <div data-testid="mock-map">Mock Map</div>);
 
-jest.mock("framer-motion", () => {
-  const toPlainProps = (props) => {
-    const {
-      whileHover,
-      whileTap,
-      variants,
-      initial,
-      animate,
-      exit,
-      transition,
-      ...rest
-    } = props;
-    return rest;
-  };
-
-  return {
-    motion: {
-      div: ({ children, ...props }) => <div {...toPlainProps(props)}>{children}</div>,
-      input: (props) => <input {...toPlainProps(props)} />,
-      button: ({ children, ...props }) => <button {...toPlainProps(props)}>{children}</button>
-    }
-  };
-});
+function goToBuildingStep() {
+  fireEvent.change(screen.getByLabelText("Adres"), { target: { value: "Moda Caddesi 12, Kadıköy" } });
+  fireEvent.click(screen.getByRole("button", { name: "Devam et" }));
+}
 
 describe("AddressForm validation and API errors", () => {
   beforeEach(() => {
@@ -41,12 +22,12 @@ describe("AddressForm validation and API errors", () => {
   test("yearBuilt boşken submit request atmadan alan hatası gösterir", async () => {
     render(<AddressForm />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Devam Et" }));
-    fireEvent.change(screen.getByLabelText("Kat Sayısı"), { target: { value: "5" } });
-    fireEvent.click(screen.getByRole("button", { name: "Risk Analizi Yap" }));
+    goToBuildingStep();
+    fireEvent.change(screen.getByLabelText("Kat sayısı"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Binamı değerlendir" }));
 
     expect(fetchEvaluation).not.toHaveBeenCalled();
-    expect(await screen.findByText("Yapım yılı zorunludur.")).toBeInTheDocument();
+    expect(await screen.findByText("Yapım yılını girin. Emin değilseniz yaklaşık bir yıl yazın.")).toBeInTheDocument();
   });
 
   test("backend 400 details buildingAge geldiginde yearBuilt alanina baglanir", async () => {
@@ -59,18 +40,72 @@ describe("AddressForm validation and API errors", () => {
 
     render(<AddressForm />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Devam Et" }));
-    fireEvent.change(screen.getByLabelText("Yapım Yılı"), { target: { value: "2000" } });
-    fireEvent.change(screen.getByLabelText("Kat Sayısı"), { target: { value: "7" } });
-    fireEvent.click(screen.getByRole("button", { name: "Risk Analizi Yap" }));
+    goToBuildingStep();
+    fireEvent.change(screen.getByLabelText("Yapım yılı"), { target: { value: "2000" } });
+    fireEvent.change(screen.getByLabelText("Kat sayısı"), { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: "Binamı değerlendir" }));
 
     expect(await screen.findByText("Yapım Yılı: zorunludur.")).toBeInTheDocument();
     expect(
-      screen.getByText("Gonderilen bilgiler dogrulanamadi. Lutfen alanlari kontrol edin.")
+      screen.getByText("Gönderilen bilgiler doğrulanamadı. Alanları kontrol edip yeniden deneyin.")
     ).toBeInTheDocument();
 
     await waitFor(() => {
       expect(fetchEvaluation).toHaveBeenCalledTimes(1);
     });
+  });
+
+  test("başarılı değerlendirme harf notunu ve öneriyi gösterir", async () => {
+    fetchEvaluation.mockResolvedValue({
+      safetyGrade: "D",
+      safetyGradePercentage: 46,
+      evaluationNotes: "Bir mühendise danışın.",
+      nearestAssemblyArea: "Yoğurtçu Parkı"
+    });
+
+    const { container } = render(<AddressForm initialYearBuilt="1987" initialFloorCount="6" />);
+    goToBuildingStep();
+    fireEvent.click(screen.getByRole("button", { name: "Binamı değerlendir" }));
+
+    expect(await screen.findByRole("heading", { name: "Orta Güvenlik" })).toBeInTheDocument();
+    expect(screen.getByText("Güvenlik puanı 100 üzerinden 46")).toBeInTheDocument();
+    expect(within(container).getByText("Bir mühendise danışın.")).toBeInTheDocument();
+    expect(fetchEvaluation).toHaveBeenCalledWith(expect.objectContaining({ yearBuilt: 1987, floorCount: 6 }));
+  });
+
+  test("backend riskClass alanındaki not sonuçta ve raporda gösterilir", async () => {
+    fetchEvaluation.mockResolvedValue({ id: 42, riskClass: "F", message: "Cok riskli profil.", safetyGradePercentage: 0 });
+
+    const { container, rerender } = render(<AddressForm initialYearBuilt="1987" initialFloorCount="12" />);
+    goToBuildingStep();
+    fireEvent.click(screen.getByRole("button", { name: "Binamı değerlendir" }));
+
+    expect(await within(container).findByRole("heading", { name: "Çok Düşük Güvenlik" })).toBeInTheDocument();
+
+    // Üstteki çizimde yıl değişse de rapor, notun hesaplandığı yılı gösterir.
+    rerender(<AddressForm initialYearBuilt="2022" initialFloorCount="12" />);
+    const report = within(screen.getByRole("article"));
+    expect(report.getByText("Çok Düşük Güvenlik")).toBeInTheDocument();
+    expect(report.getByText("0")).toBeInTheDocument();
+    expect(report.getByText("1987")).toBeInTheDocument();
+    expect(report.getByText("Moda Caddesi 12, Kadıköy")).toBeInTheDocument();
+    expect(report.getByText("Resmi risk tespiti için başvurun")).toBeInTheDocument();
+  });
+
+  test("not okunamazsa varsayılan harf yerine hata gösterilir", async () => {
+    fetchEvaluation.mockResolvedValue({ safetyGradePercentage: 20 });
+
+    render(<AddressForm initialYearBuilt="1987" initialFloorCount="6" />);
+    goToBuildingStep();
+    fireEvent.click(screen.getByRole("button", { name: "Binamı değerlendir" }));
+
+    expect(await screen.findByText(/Sunucuda geçici bir sorun var/)).toBeInTheDocument();
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  });
+
+  test("konum girilmeden ikinci adıma geçilmez", () => {
+    render(<AddressForm />);
+    fireEvent.click(screen.getByRole("button", { name: "Devam et" }));
+    expect(screen.getByText("Devam etmek için adres yazın ya da haritadan konum seçin.")).toBeInTheDocument();
   });
 });

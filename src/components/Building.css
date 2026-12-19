@@ -1,0 +1,58 @@
+.building {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.building-roof {
+  transition: transform 0.28s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.building-floor {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: floor-in 0.28s cubic-bezier(0.3, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes floor-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* İlk çizim: çatı, yükselen katların üstünde yukarı taşınır. */
+.building.is-raised .building-roof {
+  animation: roof-rise var(--rise-time) linear var(--rise-delay) backwards;
+}
+
+@keyframes roof-rise {
+  from {
+    transform: translateY(0);
+  }
+}
+
+/* Salınan bina tutulup çekilebilir; dikey kaydırma dokunmatikte serbest kalır. */
+.building.can-sway {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.building.can-sway:active {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .building-roof {
+    transition: none;
+  }
+
+  .building-floor,
+  .building.is-raised .building-roof {
+    animation: none;
+  }
+
+  .building.can-sway {
+    cursor: auto;
+  }
+}

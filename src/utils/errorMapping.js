@@ -33,12 +33,12 @@ export function getGeneralErrorMessage(err) {
     const status = err?.status;
 
     if (status === 400) {
-        return "Gonderilen bilgiler dogrulanamadi. Lutfen alanlari kontrol edin.";
+        return "Gönderilen bilgiler doğrulanamadı. Alanları kontrol edip yeniden deneyin.";
     }
 
     if (typeof status === "number" && status >= 500) {
-        return "Sunucu tarafinda gecici bir hata olustu. Lutfen tekrar deneyin.";
+        return "Sunucuda geçici bir sorun var. Birkaç dakika sonra yeniden deneyin.";
     }
 
-    return "Islem sirasinda bir hata olustu. Lutfen tekrar deneyin.";
+    return "Değerlendirme sunucusuna ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.";
 }
