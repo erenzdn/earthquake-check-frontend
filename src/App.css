@@ -992,6 +992,11 @@
   column-gap: var(--eras-gap);
 }
 
+/* Yalnızca sokağın yana kaydırıldığı dar ekranda görünür. */
+.eras-nav {
+  display: none;
+}
+
 .eras-stage {
   position: relative;
   margin-top: 2rem;
@@ -1479,9 +1484,29 @@
   line-height: 1.05;
 }
 
-.letter .letter-sign {
-  margin-top: 1.75rem;
-  font-weight: 750;
+.letter-facts {
+  margin: 1.75rem 0 0;
+  border-top: 3px solid var(--murekkep);
+  font-size: 1rem;
+}
+
+.letter-facts > div {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: baseline;
+  padding-block: 0.6rem;
+  border-bottom: 1px solid var(--fistik-koyu);
+}
+
+.letter-facts dt {
+  color: var(--gri);
+}
+
+.letter-facts dd {
+  margin: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- İletişim: apartman girişi ---------- */
@@ -1695,6 +1720,10 @@
 /* ---------- Dar ekranlar ---------- */
 
 @media (max-width: 1000px) {
+  .eras-row p {
+    font-size: 0.9375rem;
+  }
+
   .quakes-body,
   .assess-layout,
   .letter,
@@ -1719,20 +1748,6 @@
   /* Yıl girilmeden çizim boş bir gölge; tek sütunda yer kaplamasın. */
   .assess-scene.is-empty {
     display: none;
-  }
-
-  .eras-row {
-    grid-template-columns: repeat(5, 11rem);
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
-    padding-bottom: 1rem;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: var(--gutter);
-  }
-
-  .eras-row li {
-    scroll-snap-align: start;
   }
 
   .process > li {
@@ -1884,12 +1899,69 @@
     height: min(20rem, 55vh);
   }
 
-  .eras-row {
-    grid-template-columns: repeat(5, 9.5rem);
+  .eras-nav {
+    display: block;
+    margin-top: 1.5rem;
   }
 
-  .eras-row p {
-    font-size: 0.9375rem;
+  .eras-nav p {
+    font-weight: 650;
+  }
+
+  .eras-years {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-top: 0.625rem;
+    border: 2px solid var(--levha);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .eras-years button {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: var(--beyaz);
+    color: var(--levha);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eras-years button + button {
+    border-left: 1px solid var(--fistik-koyu);
+  }
+
+  .eras-years button[aria-current] {
+    background: var(--levha);
+    color: var(--beyaz);
+  }
+
+  .eras-years button:focus-visible {
+    outline-offset: -5px;
+    outline-color: currentColor;
+  }
+
+  .eras-stage {
+    margin: 1.25rem calc(var(--gutter) * -1) 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+
+  .eras-stage::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Kart ekrandan dar: sıradaki bina hep kenardan görünür. */
+  .eras-row {
+    grid-template-columns: repeat(5, min(62vw, 18rem));
+    width: max-content;
+    padding-inline: var(--gutter);
+  }
+
+  .xray-band {
+    width: 40vw;
   }
 
   .questions-inner,
@@ -2009,6 +2081,14 @@
 }
 
 @media (max-width: 480px) {
+  .eras-stage {
+    scroll-snap-type: x mandatory;
+  }
+
+  .eras-row li {
+    scroll-snap-align: start;
+  }
+
   .field-pair {
     gap: 0.75rem;
   }

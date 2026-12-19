@@ -18,14 +18,21 @@ function About() {
       </section>
 
       <article className="wrap letter">
-        <p className="letter-open">Ben Mehmet Eren Özden, bilgisayar mühendisiyim. Bu sitenin hesabını da arayüzünü de ben yazdım.</p>
         <div>
-          <p>Deprem riskini anlatan belgeler çoğunlukla uzman diliyle yazılıyor. Burada üç soruluk bir formla, oturduğunuz bina hakkında anlaşılır bir ilk fikir vermeye çalışıyorum.</p>
-          <p>Bir hesabın size harf notu vermesi, ona körü körüne güvenmeniz için yeterli değil. Bu yüzden <Link to="/nasil-calisir">puan tablosunun tamamı</Link> açık: hangi bilginin kaç puan düşürdüğünü ve hesabın neleri göremediğini orada okuyabilirsiniz.</p>
-          <p>Değerlendirdiğiniz binanın adresi, konumu ve notu veritabanında saklanır. Kaydınızın silinmesini isterseniz <Link to="/iletisim">yazmanız</Link> yeterli.</p>
-          <p>Bir konum için veri yoksa ya da adres bulunamazsa, tahmini bir not yerine bunu söylüyorum.</p>
-          <p>Bir yanlış görürseniz <Link to="/iletisim">bana yazın</Link>. Diğer işlerim <a href="https://mehmeterenozden.com" target="_blank" rel="noopener noreferrer">mehmeterenozden.com</a> adresinde.</p>
-          <p className="letter-sign">Mehmet Eren Özden</p>
+          <p className="letter-open">Deprem riskini herkes için anlaşılır kılmak.</p>
+          <dl className="letter-facts">
+            <div><dt>Geliştiren</dt><dd>Mehmet Eren Özden</dd></div>
+            <div><dt>Destek</dt><dd>TÜBİTAK 2209-A</dd></div>
+            <div><dt>Hesaba giren</dt><dd>Konum, yapım yılı, kat sayısı</dd></div>
+            <div><dt>Deprem kayıtları</dt><dd>Kandilli Rasathanesi</dd></div>
+            <div><dt>Web</dt><dd><a href="https://mehmeterenozden.com" target="_blank" rel="noopener noreferrer">mehmeterenozden.com</a></dd></div>
+            <div><dt>İletişim</dt><dd><Link to="/iletisim">Mesaj gönderin</Link></dd></div>
+          </dl>
+        </div>
+        <div>
+          <p>EarthquakeCheck’in kurucusu Mehmet Eren Özden, coğrafi bilgi sistemleri, bulut altyapıları ve modern web teknolojileri alanında uzmanlaşmış bir bilgisayar mühendisidir. Yazılım mühendisliği ile dijital ürün tasarımını bir araya getirerek, deprem riski değerlendirmesini herkesin anlayabileceği sade bir rapora dönüştüren teknik altyapıyı tasarlamış ve hayata geçirmiştir.</p>
+          <p>Toplum yararına geliştirilen proje kapsamında; koordinat tabanlı deprem tehlikesi analizinin, Türkiye’deki deprem yönetmeliği dönemlerini esas alan puanlama modelinin ve Kandilli Rasathanesi kayıtlarıyla çalışan canlı deprem haritasının geliştirilmesini yürütmektedir. Amacı, dijital çözümlerle toplumun deprem bilincini artırmaya katkı sağlamaktır.</p>
+          <p>EarthquakeCheck şeffaflık ilkesiyle geliştirilmektedir. <Link to="/nasil-calisir">Puan tablosunun tamamı</Link> ve hesabın sınırları herkese açıktır. Sonuçlar ön değerlendirme niteliğindedir, resmi rapor yerine geçmez.</p>
         </div>
       </article>
     </>
